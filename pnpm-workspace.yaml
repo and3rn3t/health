@@ -37,7 +37,7 @@ overrides:
   '@eslint/eslintrc>ajv': 6.15.0
   'fast-uri@<3.1.4': 3.1.9
   'seroval@<1.6.3': 1.6.11
-  'sharp@<0.35.5': 0.35.5
+  'sharp@<0.35.5': 0.35.6
   'browserslist@<4.28.7': 4.29.6
   'fflate@<0.8.3': 0.8.3
   'smol-toml@<1.7.1': 1.9.1
