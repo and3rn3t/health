@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   scan:
-    uses: and3rn3t/.github/.github/workflows/reusable-gitleaks.yml@bee3d0a11a39b66867b89dddc0306362587aa011 # v1
+    uses: and3rn3t/.github/.github/workflows/reusable-gitleaks.yml@8a80886dd713ea6e0677829ab44c04ce6674f7f3 # v1
