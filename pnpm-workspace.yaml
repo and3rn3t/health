@@ -26,7 +26,7 @@ overrides:
   'esbuild@>=0.27.3 <0.28.1': 0.28.2
   'picomatch@<2.3.2': 2.3.2
   'picomatch@>=4.0.0,<4.0.4': 4.0.4
-  'flatted@<3.4.0': 3.4.4
+  'flatted@<3.4.0': 3.5.1
   'brace-expansion@<1.1.21': 1.1.22
   'brace-expansion@>=2.0.0 <2.1.7': 2.1.8
   'brace-expansion@>=3.0.0 <3.0.9': 5.1.2
