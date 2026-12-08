@@ -11,7 +11,7 @@ overrides:
   esbuild@>=0.27.3 <0.28.1: 0.28.2
   picomatch@<2.3.2: 2.3.2
   picomatch@>=4.0.0,<4.0.4: 4.0.4
-  flatted@<3.4.0: 3.5.1
+  flatted@<3.4.0: 3.6.1
   brace-expansion@<1.1.21: 1.1.22
   brace-expansion@>=2.0.0 <2.1.7: 2.1.8
   brace-expansion@>=3.0.0 <3.0.9: 5.1.2
@@ -3680,8 +3680,8 @@ packages:
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
 
-  flatted@3.5.1:
-    resolution: {integrity: sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==}
+  flatted@3.6.1:
+    resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -8902,12 +8902,12 @@ snapshots:
 
   flat-cache@4.0.1:
     dependencies:
-      flatted: 3.5.1
+      flatted: 3.6.1
       keyv: 4.5.4
 
   flatted@3.4.4: {}
 
-  flatted@3.5.1: {}
+  flatted@3.6.1: {}
 
   for-each@0.3.5:
     dependencies:
