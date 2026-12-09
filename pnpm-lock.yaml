@@ -21,7 +21,7 @@ overrides:
   eslint>ajv: 6.15.0
   '@eslint/eslintrc>ajv': 6.15.0
   fast-uri@<3.1.4: 3.1.9
-  seroval@<1.6.3: 1.6.11
+  seroval@<1.6.3: 1.8.5
   sharp@<0.35.5: 0.35.5
   browserslist@<4.28.7: 4.29.6
   fflate@<0.8.3: 0.8.3
@@ -4955,11 +4955,11 @@ packages:
     resolution: {integrity: sha512-qpY0Cl+fKYFn4GOf3cMiq6l72CpuVaawb6ILjubOQ+diJ54LfOWaSSPsaswN8DRPIPW4Yq+tE1k5aKd7ILyaFg==}
     engines: {node: '>=10'}
     peerDependencies:
-      seroval: 1.6.11
+      seroval: 1.8.5
 
-  seroval@1.6.11:
-    resolution: {integrity: sha512-hpb6XnMCGN/A+79Uf8V7/iTGkyyyazNn5X0CoCAp7Uy9vT3RT8jZ9GLcnxGoVjg3P8AArbe4ZVHq6C8oT2a0kA==}
-    engines: {node: '>=10'}
+  seroval@1.8.5:
+    resolution: {integrity: sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA==}
+    engines: {node: '>=20'}
 
   set-function-length@1.2.2:
     resolution: {integrity: sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==}
@@ -7806,8 +7806,8 @@ snapshots:
     dependencies:
       '@tanstack/history': 1.161.6
       cookie-es: 3.1.1
-      seroval: 1.6.11
-      seroval-plugins: 1.5.2(seroval@1.6.11)
+      seroval: 1.8.5
+      seroval-plugins: 1.5.2(seroval@1.8.5)
 
   '@tanstack/router-generator@1.166.32':
     dependencies:
@@ -10111,11 +10111,11 @@ snapshots:
 
   semver@7.8.5: {}
 
-  seroval-plugins@1.5.2(seroval@1.6.11):
+  seroval-plugins@1.5.2(seroval@1.8.5):
     dependencies:
-      seroval: 1.6.11
+      seroval: 1.8.5
 
-  seroval@1.6.11: {}
+  seroval@1.8.5: {}
 
   set-function-length@1.2.2:
     dependencies:
