@@ -47,5 +47,5 @@ overrides:
   'undici@<7.28.0': 7.30.5
   'qs@<6.16.1': 6.17.1
   '@vitest/mocker@<4.1.12': 4.1.12
-  '@humanfs/node@<0.16.8': 0.16.8
+  '@humanfs/node@<0.16.8': 0.17.0
   '@babel/core@<7.29.6': 7.29.17
