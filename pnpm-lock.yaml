@@ -140,7 +140,7 @@ importers:
         version: 4.4.0
       hono:
         specifier: ^4.12.34
-        version: 4.13.23
+        version: 4.13.24
       input-otp:
         specifier: ^1.4.2
         version: 1.5.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
@@ -3828,8 +3828,8 @@ packages:
   headers-polyfill@4.0.3:
     resolution: {integrity: sha512-IScLbePpkvO846sIwOtOTDjutRMWdXdJmXdMvk6gCBHxFO8d+QKOQedyZSxFTTFYRSmlgSTDtXqqq4pcenBXLQ==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+  hono@4.13.24:
+    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
   html-encoding-sniffer@4.0.0:
@@ -9051,7 +9051,7 @@ snapshots:
 
   headers-polyfill@4.0.3: {}
 
-  hono@4.13.23: {}
+  hono@4.13.24: {}
 
   html-encoding-sniffer@4.0.0:
     dependencies:
