@@ -2,6 +2,7 @@ import { AppToaster } from '@/components/ui/sonner';
 import { AppWebSocketProvider } from '@/contexts/AppWebSocketProvider';
 import { getApiClient } from '@/lib/api-client';
 import { APP_NAME } from '@/lib/branding';
+import { toError } from '@/lib/toError';
 import '@/polyfills/importMetaEnv';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
@@ -105,7 +106,8 @@ const queryClient = new QueryClient({
 });
 
 // Error boundary fallback component
-export function ErrorFallback({ error }: Readonly<{ error?: Error | null }>) {
+export function ErrorFallback({ error: thrown }: Readonly<{ error?: unknown }>) {
+  const error = thrown == null ? null : toError(thrown);
   const isDev =
     typeof window !== 'undefined' && window.location.hostname === 'localhost';
 

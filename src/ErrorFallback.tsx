@@ -1,17 +1,19 @@
 import { Alert, AlertDescription, AlertTitle } from './components/ui/alert';
 import { Button } from './components/ui/button';
 
+import { toError } from '@/lib/toError';
 import { AlertTriangle, RefreshCw } from '@/lib/icons';
 
 interface ErrorFallbackProps {
-  error: Error;
+  error: unknown; // react-error-boundary v6 passes the thrown value as unknown
   resetErrorBoundary: () => void;
 }
 
 export const ErrorFallback: React.FC<ErrorFallbackProps> = ({
-  error,
+  error: thrown,
   resetErrorBoundary,
 }) => {
+  const error = toError(thrown);
   // Check if we're in development (localhost)
   const isDev =
     typeof window !== 'undefined' && window.location.hostname === 'localhost';
