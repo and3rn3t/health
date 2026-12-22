@@ -6,12 +6,14 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ErrorContext } from '@/hooks/useErrorHandling';
 import { AppErrorHandler, ErrorFactory, SafeLogger } from '@/lib/errorHandling';
+import { toError } from '@/lib/toError';
 import { AlertTriangle, Bug, RefreshCw } from '@/lib/icons';
 import React from 'react';
 import { ErrorBoundary as ReactErrorBoundary } from 'react-error-boundary';
 
+// Matches react-error-boundary's FallbackProps: the thrown value is `unknown`.
 interface ErrorFallbackProps {
-  error: Error;
+  error: unknown;
   resetErrorBoundary: () => void;
 }
 
@@ -19,9 +21,12 @@ interface ErrorFallbackProps {
  * Enhanced Error Fallback component with safe error display
  */
 export const EnhancedErrorFallback: React.FC<ErrorFallbackProps> = ({
-  error,
+  error: thrown,
   resetErrorBoundary,
 }) => {
+  // Keep AppErrorHandler instances as-is; normalize anything else to Error.
+  const error =
+    thrown instanceof AppErrorHandler ? thrown : toError(thrown);
   // Convert to our AppError format for consistent handling
   const appError =
     error instanceof AppErrorHandler
@@ -129,9 +134,12 @@ export const EnhancedErrorFallback: React.FC<ErrorFallbackProps> = ({
  * Health Data specific error fallback
  */
 export const HealthDataErrorFallback: React.FC<ErrorFallbackProps> = ({
-  error,
+  error: thrown,
   resetErrorBoundary,
 }) => {
+  // Keep AppErrorHandler instances as-is; normalize anything else to Error.
+  const error =
+    thrown instanceof AppErrorHandler ? thrown : toError(thrown);
   const appError =
     error instanceof AppErrorHandler
       ? error
@@ -177,9 +185,10 @@ export const HealthDataErrorFallback: React.FC<ErrorFallbackProps> = ({
  * Network error fallback for API failures
  */
 export const NetworkErrorFallback: React.FC<ErrorFallbackProps> = ({
-  error,
+  error: thrown,
   resetErrorBoundary,
 }) => {
+  const error = toError(thrown);
   const isNetworkError =
     error.message.includes('fetch') ||
     error.message.includes('network') ||
@@ -216,14 +225,15 @@ export const NetworkErrorFallback: React.FC<ErrorFallbackProps> = ({
 export const ComponentErrorBoundary: React.FC<{
   children: React.ReactNode;
   fallback?: React.ComponentType<ErrorFallbackProps>;
-  onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
+  onError?: (error: unknown, errorInfo: React.ErrorInfo) => void;
 }> = ({
   children,
   fallback: FallbackComponent = HealthDataErrorFallback,
   onError,
 }) => {
   const handleError = React.useCallback(
-    (error: Error, errorInfo: React.ErrorInfo) => {
+    (thrown: unknown, errorInfo: React.ErrorInfo) => {
+      const error = toError(thrown);
       // Log error with safe metadata
       const appError = ErrorFactory.processingError(
         'Component boundary error',
@@ -237,7 +247,7 @@ export const ComponentErrorBoundary: React.FC<{
 
       // Call custom error handler if provided
       if (onError) {
-        onError(error, errorInfo);
+        onError(thrown, errorInfo);
       }
     },
     [onError]
@@ -275,7 +285,8 @@ export const AppErrorBoundary: React.FC<{
   }, []);
 
   const handleError = React.useCallback(
-    (error: Error, errorInfo: React.ErrorInfo) => {
+    (thrown: unknown, errorInfo: React.ErrorInfo) => {
+      const error = toError(thrown);
       SafeLogger.error('Application error boundary triggered', {
         errorName: error.name,
         errorCount: errorCount + 1,
