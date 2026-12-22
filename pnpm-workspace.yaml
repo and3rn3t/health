@@ -49,3 +49,4 @@ overrides:
   '@vitest/mocker@<4.1.12': 4.1.12
   '@humanfs/node@<0.16.8': 0.17.0
   '@babel/core@<7.29.6': 7.29.21
+  'cross-spawn@<7.1.1': 7.1.2
