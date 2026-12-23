@@ -118,33 +118,45 @@ describe('EnhancedAIInsights', () => {
     const healthData = createMockHealthData();
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByText and check first occurrence, or use getByRole to avoid duplicate button issue
-      const buttons = screen.getAllByText('Refresh Insights');
-      expect(buttons.length).toBeGreaterThan(0);
-      expect(buttons[0]).toBeInTheDocument();
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        // Use getAllByText and check first occurrence, or use getByRole to avoid duplicate button issue
+        const buttons = screen.getAllByText('Refresh Insights');
+        expect(buttons.length).toBeGreaterThan(0);
+        expect(buttons[0]).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('displays tabs for filtering insights', async () => {
     const healthData = createMockHealthData();
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByText and check first occurrence, or use getAllByRole for tabs since there may be multiple instances
-      const allTabs = screen.getAllByText(/All/i);
-      expect(allTabs.length).toBeGreaterThan(0);
+    await waitFor(
+      () => {
+        // Use getAllByText and check first occurrence, or use getAllByRole for tabs since there may be multiple instances
+        const allTabs = screen.getAllByText(/All/i);
+        expect(allTabs.length).toBeGreaterThan(0);
 
-      // Use getAllByRole and check first occurrence since component may render multiple times
-      const highPriorityTabs = screen.getAllByRole('tab', { name: /High Priority/i });
-      expect(highPriorityTabs.length).toBeGreaterThan(0);
+        // Use getAllByRole and check first occurrence since component may render multiple times
+        const highPriorityTabs = screen.getAllByRole('tab', {
+          name: /High Priority/i,
+        });
+        expect(highPriorityTabs.length).toBeGreaterThan(0);
 
-      const actionableTabs = screen.getAllByRole('tab', { name: /Actionable/i });
-      expect(actionableTabs.length).toBeGreaterThan(0);
+        const actionableTabs = screen.getAllByRole('tab', {
+          name: /Actionable/i,
+        });
+        expect(actionableTabs.length).toBeGreaterThan(0);
 
-      const achievementsTabs = screen.getAllByRole('tab', { name: /Achievements/i });
-      expect(achievementsTabs.length).toBeGreaterThan(0);
-    }, { timeout: 3000 });
+        const achievementsTabs = screen.getAllByRole('tab', {
+          name: /Achievements/i,
+        });
+        expect(achievementsTabs.length).toBeGreaterThan(0);
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('filters insights by high priority', async () => {
@@ -200,29 +212,29 @@ describe('EnhancedAIInsights', () => {
 
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByRole since component may render multiple times (React StrictMode)
-      const highPriorityTabs = screen.getAllByRole('tab', { name: /High Priority/i });
-      expect(highPriorityTabs.length).toBeGreaterThan(0);
-      fireEvent.click(highPriorityTabs[0]!); // Click the first one
-    }, { timeout: 3000 });
+    // Use findAllByRole since component may render multiple times (React StrictMode)
+    const highPriorityTabs = await screen.findAllByRole(
+      'tab',
+      { name: /High Priority/i },
+      { timeout: 3000 }
+    );
+    fireEvent.click(highPriorityTabs[0]!);
   });
 
   it('handles custom query submission', async () => {
     const healthData = createMockHealthData();
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByPlaceholderText since component may render multiple times (React StrictMode)
-      const textareas = screen.getAllByPlaceholderText(/Ask me anything/i);
-      expect(textareas.length).toBeGreaterThan(0);
-      fireEvent.change(textareas[0]!, { target: { value: 'What exercises help balance?' } });
-
-      // Use getAllByText for the button as well since there may be multiple instances
-      const submitButtons = screen.getAllByText('Get AI Answer');
-      expect(submitButtons.length).toBeGreaterThan(0);
-      fireEvent.click(submitButtons[0]!);
-    }, { timeout: 3000 });
+    // Use findAllBy* since component may render multiple times (React StrictMode)
+    const textareas = await screen.findAllByPlaceholderText(
+      /Ask me anything/i,
+      {},
+      { timeout: 3000 }
+    );
+    fireEvent.change(textareas[0]!, {
+      target: { value: 'What exercises help balance?' },
+    });
+    fireEvent.click(screen.getAllByText('Get AI Answer')[0]!);
 
     await waitFor(() => {
       expect(screen.getByText(/AI Response/i)).toBeInTheDocument();
@@ -235,12 +247,16 @@ describe('EnhancedAIInsights', () => {
 
     // Wait for component to render and find the query input
     await waitFor(() => {
-      const queryInput = screen.getAllByPlaceholderText(/ask me anything about your health data/i);
+      const queryInput = screen.getAllByPlaceholderText(
+        /ask me anything about your health data/i
+      );
       expect(queryInput.length).toBeGreaterThan(0);
     });
 
     // Ensure the query input is empty (it should be by default, but explicitly clear it)
-    const queryInputs = screen.getAllByPlaceholderText(/ask me anything about your health data/i);
+    const queryInputs = screen.getAllByPlaceholderText(
+      /ask me anything about your health data/i
+    );
     queryInputs.forEach((input) => {
       if ((input as HTMLTextAreaElement).value) {
         fireEvent.change(input, { target: { value: '' } });
@@ -248,37 +264,45 @@ describe('EnhancedAIInsights', () => {
     });
 
     // Wait for buttons to be rendered and verify they are disabled
-    await waitFor(() => {
-      const submitButtons = screen.getAllByRole('button', { name: /get ai answer/i });
-      expect(submitButtons.length).toBeGreaterThan(0);
-      // All buttons should be disabled when query is empty
-      submitButtons.forEach((button) => {
-        expect(button).toBeDisabled();
-      });
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        const submitButtons = screen.getAllByRole('button', {
+          name: /get ai answer/i,
+        });
+        expect(submitButtons.length).toBeGreaterThan(0);
+        // All buttons should be disabled when query is empty
+        submitButtons.forEach((button) => {
+          expect(button).toBeDisabled();
+        });
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('displays insight summary statistics', async () => {
     const healthData = createMockHealthData();
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByText to handle multiple instances from React StrictMode
-      const insightSummaries = screen.getAllByText('Insight Summary');
-      expect(insightSummaries.length).toBeGreaterThan(0);
+    await waitFor(
+      () => {
+        // Use getAllByText to handle multiple instances from React StrictMode
+        const insightSummaries = screen.getAllByText('Insight Summary');
+        expect(insightSummaries.length).toBeGreaterThan(0);
 
-      const highPriority = screen.getAllByText('High Priority');
-      expect(highPriority.length).toBeGreaterThan(0);
+        const highPriority = screen.getAllByText('High Priority');
+        expect(highPriority.length).toBeGreaterThan(0);
 
-      const mediumPriority = screen.getAllByText('Medium Priority');
-      expect(mediumPriority.length).toBeGreaterThan(0);
+        const mediumPriority = screen.getAllByText('Medium Priority');
+        expect(mediumPriority.length).toBeGreaterThan(0);
 
-      const achievements = screen.getAllByText('Achievements');
-      expect(achievements.length).toBeGreaterThan(0);
+        const achievements = screen.getAllByText('Achievements');
+        expect(achievements.length).toBeGreaterThan(0);
 
-      const actionableItems = screen.getAllByText('Actionable Items');
-      expect(actionableItems.length).toBeGreaterThan(0);
-    }, { timeout: 3000 });
+        const actionableItems = screen.getAllByText('Actionable Items');
+        expect(actionableItems.length).toBeGreaterThan(0);
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('generates insights for low activity', async () => {
@@ -333,11 +357,14 @@ describe('EnhancedAIInsights', () => {
 
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Should generate activity-related insight - use getAllByText since there may be multiple
-      const activityElements = screen.queryAllByText(/activity/i);
-      expect(activityElements.length).toBeGreaterThan(0);
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        // Should generate activity-related insight - use getAllByText since there may be multiple
+        const activityElements = screen.queryAllByText(/activity/i);
+        expect(activityElements.length).toBeGreaterThan(0);
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('generates insights for poor sleep', async () => {
@@ -392,22 +419,26 @@ describe('EnhancedAIInsights', () => {
 
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Should generate sleep-related insight - use getAllByText since there may be multiple
-      const sleepElements = screen.queryAllByText(/sleep/i);
-      expect(sleepElements.length).toBeGreaterThan(0);
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        // Should generate sleep-related insight - use getAllByText since there may be multiple
+        const sleepElements = screen.queryAllByText(/sleep/i);
+        expect(sleepElements.length).toBeGreaterThan(0);
+      },
+      { timeout: 3000 }
+    );
   });
 
   it('refreshes insights when button is clicked', async () => {
     const healthData = createMockHealthData();
     render(<EnhancedAIInsights healthData={healthData} />);
 
-    await waitFor(() => {
-      // Use getAllByText and click first button to avoid duplicate issue
-      const buttons = screen.getAllByText('Refresh Insights');
-      expect(buttons.length).toBeGreaterThan(0);
-      fireEvent.click(buttons[0]!);
-    }, { timeout: 3000 });
+    // Use findAllByText and click first button to avoid duplicate issue
+    const buttons = await screen.findAllByText(
+      'Refresh Insights',
+      {},
+      { timeout: 3000 }
+    );
+    fireEvent.click(buttons[0]!);
   });
 });

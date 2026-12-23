@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { APP_NAME, BRAND_COLORS } from '@/lib/branding';
+import { SPA_SHELL_URL } from '../assets';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -13,9 +14,7 @@ route.get('/demo', async (c) => {
     return c.text('Assets not available', 500);
   }
 
-  const assetResp = await c.env.ASSETS.fetch(
-    new Request(`${new URL(c.req.url).origin}/`)
-  );
+  const assetResp = await c.env.ASSETS.fetch(new Request(SPA_SHELL_URL));
   if (!assetResp.ok) {
     return c.text(
       `App not available: ${assetResp.status} ${assetResp.statusText}`,
