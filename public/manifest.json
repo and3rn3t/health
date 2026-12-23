@@ -32,8 +32,9 @@
       "url": "/?shortcut=dashboard",
       "icons": [
         {
-          "src": "/icons/shortcut-dashboard.png",
-          "sizes": "96x96"
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -44,8 +45,9 @@
       "url": "/?shortcut=fall-risk",
       "icons": [
         {
-          "src": "/icons/shortcut-fall-risk.png",
-          "sizes": "96x96"
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -56,26 +58,11 @@
       "url": "/?shortcut=emergency",
       "icons": [
         {
-          "src": "/icons/shortcut-emergency.png",
-          "sizes": "96x96"
+          "src": "/icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "/screenshots/desktop-home.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "VitalSense Health Dashboard"
-    },
-    {
-      "src": "/screenshots/mobile-home.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "VitalSense Mobile Experience"
     }
   ],
   "features": ["background-sync", "push-notifications", "device-wake-lock"],

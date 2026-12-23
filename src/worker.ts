@@ -83,6 +83,10 @@ app.onError((err, c) => {
 // SPA catch-all (MUST be last)
 // ---------------------------------------------------------------------------
 
+// A path whose last segment ends in an extension names a file. No client
+// route does: see src/routes.
+const FILE_PATH: RegExp = /\.[a-z0-9]+$/i;
+
 app.get('*', async (c) => {
   const reqUrl = new URL(c.req.url);
   const path = reqUrl.pathname;
@@ -109,6 +113,10 @@ app.get('*', async (c) => {
   ) {
     return c.text('Not Found', 404);
   }
+  // A static file that exists never reaches the Worker, so a file path here
+  // is a file that is missing. Answer 404: the app shell under an image or
+  // script URL is a 200 that crawlers index and the service worker caches.
+  if (FILE_PATH.test(path)) return c.text('Not Found', 404);
   // Request '/' rather than '/index.html': the assets binding's default
   // html_handling answers '/index.html' with a 307 redirect to '/', which
   // would bounce every deep link (e.g. /fall-risk) back to the dashboard.
