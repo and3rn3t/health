@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  minimatch@<3.1.4: 11.0.12
+  minimatch@<3.1.4: 11.0.19
   minimatch@>=9.0.0,<9.0.7: 11.0.12
   minimatch@>=7.0.0 <11.0.1: 11.0.12
   esbuild@>=0.27.3 <0.28.1: 0.28.2
@@ -1552,6 +1552,9 @@ packages:
 
   '@isaacs/nonrecursive-glob-match@1.1.4':
     resolution: {integrity: sha512-uzApiJumFUl2ealpVFR+2rT69BuL0SXGLJk6IXVuLhMeBJL6ueUD21fMFnXnU5BqUlkWy4zVfQsxlIzTidyNEg==}
+
+  '@isaacs/nonrecursive-glob-match@1.1.9':
+    resolution: {integrity: sha512-uXuV6TxU6czn7KUFnzIMwFCv4WJjOQWFViuBHIagewb5IVG4wvziEE6PIecZ68onEFrvfIRFoI1CqsQrKnC3tA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -4641,6 +4644,10 @@ packages:
     resolution: {integrity: sha512-L/XAHCdt0oIB4bHqDAg6NpWGNYJ31chVkNcTWl22hmYikJGieeRpGIYQzQ4a59mI+T7++Zyb325wA3dhB4mhAQ==}
     engines: {node: 20 || >=22}
 
+  minimatch@11.0.19:
+    resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==}
+    engines: {node: 20 || >=22}
+
   minimatch@5.1.9:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
@@ -6526,7 +6533,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 2.1.6
       debug: 4.4.1(supports-color@10.2.2)
-      minimatch: 11.0.12
+      minimatch: 11.0.19
     transitivePeerDependencies:
       - supports-color
 
@@ -6545,7 +6552,7 @@ snapshots:
       ignore: 5.3.2
       import-fresh: 3.3.1
       js-yaml: 4.3.3
-      minimatch: 11.0.12
+      minimatch: 11.0.19
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
       - supports-color
@@ -6950,6 +6957,8 @@ snapshots:
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@isaacs/nonrecursive-glob-match@1.1.4': {}
+
+  '@isaacs/nonrecursive-glob-match@1.1.9': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -9131,7 +9140,7 @@ snapshots:
       hasown: 2.0.2
       jsx-ast-utils: 3.3.5
       language-tags: 1.0.9
-      minimatch: 11.0.12
+      minimatch: 11.0.19
       object.fromentries: 2.0.8
       safe-regex-test: 1.1.0
       string.prototype.includes: 2.0.1
@@ -9189,7 +9198,7 @@ snapshots:
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
       lodash.merge: 4.6.2
-      minimatch: 11.0.12
+      minimatch: 11.0.19
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:
@@ -9992,6 +10001,11 @@ snapshots:
   minimatch@11.0.15:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.4
+      brace-expansion: 5.1.6
+
+  minimatch@11.0.19:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.9
       brace-expansion: 5.1.6
 
   minimatch@5.1.9:
