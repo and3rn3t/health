@@ -161,3 +161,42 @@ describe('worker: core routes and middleware', () => {
     expect(json.error).toBe('validation_error');
   });
 });
+
+const ASSETS_SHELL_ONLY = {
+  fetch: async (req: Request): Promise<Response> => {
+    if (new URL(req.url).pathname !== '/') {
+      return new Response('not found', { status: 404 });
+    }
+    return new Response('<!doctype html><div id="root"></div>', {
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  },
+};
+
+describe('worker: SPA catch-all', () => {
+  it.each(['/fall-risk', '/settings', '/gait-analysis', '/no-such-page'])(
+    'serves the app shell for the client route %s',
+    async (path) => {
+      const req = new Request(`https://x.test${path}`);
+      const res = await app.fetch(req, makeEnv({ ASSETS: ASSETS_SHELL_ONLY }));
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Type')).toContain('text/html');
+    }
+  );
+
+  it.each([
+    '/icons/icon-512x512.png',
+    '/screenshots/desktop-home.png',
+    '/js/index-abc123.js',
+    '/css/missing.css',
+    '/robots.txt',
+  ])(
+    'answers 404, not the app shell, for the missing file %s',
+    async (path) => {
+      const req = new Request(`https://x.test${path}`);
+      const res = await app.fetch(req, makeEnv({ ASSETS: ASSETS_SHELL_ONLY }));
+      expect(res.status).toBe(404);
+      expect(res.headers.get('Content-Type') ?? '').not.toContain('text/html');
+    }
+  );
+});
