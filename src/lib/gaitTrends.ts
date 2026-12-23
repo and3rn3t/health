@@ -105,8 +105,9 @@ export function computeMultiMetricTrends(snapshots: BasicGaitSnapshot[]) {
   };
   const trends: Record<string, TrendResult> = {};
   for (const key of Object.keys(metricExtractors)) {
+    const extract = metricExtractors[key]!;
     const series = snapshots
-      .map(metricExtractors[key]!)
+      .map((snapshot) => extract(snapshot))
       .filter((n): n is number => typeof n === 'number' && !Number.isNaN(n));
     let base = computeSingleMetricTrend(series);
     if (

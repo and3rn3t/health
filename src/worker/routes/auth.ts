@@ -8,6 +8,7 @@ import {
   signJwtHS256,
   writeAudit,
 } from '@/lib/security';
+import { SPA_SHELL_URL } from '../assets';
 import { getVerifiedAuthSub, log } from '../helpers';
 import type { Env } from '../types';
 
@@ -146,10 +147,7 @@ route.get('/callback', async (c) => {
       }
       return c.redirect('/', 302);
     }
-    const url = new URL(c.req.url);
-    const indexUrl = new URL('/', url.origin);
-    const req = new Request(indexUrl.toString(), { method: 'GET' });
-    const res = await c.env.ASSETS?.fetch(req);
+    const res = await c.env.ASSETS?.fetch(new Request(SPA_SHELL_URL));
     if (!res || res.status === 404) {
       return c.text('Callback handler unavailable (index.html not found)', 500);
     }
