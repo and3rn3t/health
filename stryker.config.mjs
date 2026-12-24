@@ -7,6 +7,9 @@ export default {
     '!src/**/*.test.{ts,tsx}',
     '!src/**/*.d.ts',
   ],
+  // pnpm does not hoist the runner next to Stryker core, so the default
+  // '@stryker-mutator/*' plugin glob cannot find it. Load it by name instead.
+  plugins: ['@stryker-mutator/vitest-runner'],
   testRunner: 'vitest',
   vitest: {
     configFile: 'vitest.config.ts',
