@@ -18,6 +18,11 @@ final class Andernet_PostureUITestsLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    override func tearDownWithError() throws {
+        // The orientation outlives the test, so put it back for the next one
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     @MainActor
     func testLaunch() throws {
         let app = XCUIApplication()
@@ -37,6 +42,7 @@ final class Andernet_PostureUITestsLaunchTests: XCTestCase {
     @MainActor
     func testLaunchInDifferentOrientations() throws {
         let app = XCUIApplication()
+        app.launchArguments = XCUIApplication.straightToTabsArguments
         
         // Test portrait
         XCUIDevice.shared.orientation = .portrait
@@ -69,6 +75,7 @@ final class Andernet_PostureUITestsLaunchTests: XCTestCase {
     @MainActor
     func testLaunchWithNoInternet() throws {
         let app = XCUIApplication()
+        app.launchArguments = XCUIApplication.straightToTabsArguments
         
         // Note: To properly test offline mode, you would need to disable
         // network in the device/simulator settings or use a network link conditioner

@@ -20,15 +20,15 @@ final class AccessibilityTests: BaseUITest {
     
     func testTabBarAccessibility() throws {
         // Verify all tabs have accessibility labels
-        XCTAssertTrue(tabBar.dashboardTab.isAccessibilityElement, 
+        XCTAssertTrue(tabBar.dashboardTab.isHittable, 
                      "Dashboard tab should be accessible")
-        XCTAssertTrue(tabBar.sessionsTab.isAccessibilityElement, 
+        XCTAssertTrue(tabBar.sessionsTab.isHittable, 
                      "Sessions tab should be accessible")
-        XCTAssertTrue(tabBar.captureTab.isAccessibilityElement, 
+        XCTAssertTrue(tabBar.captureTab.isHittable, 
                      "Capture tab should be accessible")
-        XCTAssertTrue(tabBar.testsTab.isAccessibilityElement, 
+        XCTAssertTrue(tabBar.testsTab.isHittable, 
                      "Tests tab should be accessible")
-        XCTAssertTrue(tabBar.settingsTab.isAccessibilityElement, 
+        XCTAssertTrue(tabBar.settingsTab.isHittable, 
                      "Settings tab should be accessible")
     }
     
@@ -59,21 +59,11 @@ final class AccessibilityTests: BaseUITest {
         waitForElement(dashboardPage.scrollView, timeout: 5)
         
         // Get all accessible elements on dashboard
-        let accessibleElements = app.descendants(matching: .any)
-            .allElementsBoundByIndex
-            .filter { $0.isAccessibilityElement && $0.exists }
+        let accessibleElements = app.labelledDescendants
         
         // Verify there are accessible elements
         XCTAssertGreaterThan(accessibleElements.count, 0, 
                            "Dashboard should have accessible elements")
-        
-        // Verify elements have labels
-        for element in accessibleElements.prefix(10) {
-            if element.label.isEmpty && ((element.value as? String)?.isEmpty ?? true) {
-                // Some elements may not need labels (decorative), but most should
-                continue
-            }
-        }
         
         takeScreenshot(named: "Dashboard Accessibility")
     }
@@ -90,8 +80,7 @@ final class AccessibilityTests: BaseUITest {
             let firstCell = sessionsPage.sessionCell(at: 0)
             waitForElement(firstCell)
             
-            XCTAssertTrue(firstCell.isAccessibilityElement || 
-                         firstCell.descendants(matching: .any).count > 0,
+            XCTAssertTrue(!firstCell.label.isEmpty || firstCell.labelledDescendants.count > 0,
                          "Session cells should be accessible or contain accessible elements")
         }
         
@@ -108,14 +97,14 @@ final class AccessibilityTests: BaseUITest {
         
         // Check capture button accessibility
         if capturePage.startButton.exists {
-            XCTAssertTrue(capturePage.startButton.isAccessibilityElement,
+            XCTAssertTrue(capturePage.startButton.isHittable,
                          "Start button should be accessible")
             XCTAssertFalse(capturePage.startButton.label.isEmpty,
                           "Start button should have a label")
         }
         
         if capturePage.stopButton.exists {
-            XCTAssertTrue(capturePage.stopButton.isAccessibilityElement,
+            XCTAssertTrue(capturePage.stopButton.isHittable,
                          "Stop button should be accessible")
             XCTAssertFalse(capturePage.stopButton.label.isEmpty,
                           "Stop button should have a label")
@@ -133,10 +122,7 @@ final class AccessibilityTests: BaseUITest {
         waitForElement(settingsPage.settingsList)
         
         // Get all accessible elements in settings
-        let accessibleElements = settingsPage.settingsList
-            .descendants(matching: .any)
-            .allElementsBoundByIndex
-            .filter { $0.isAccessibilityElement && $0.exists }
+        let accessibleElements = settingsPage.settingsList.labelledDescendants
         
         XCTAssertGreaterThan(accessibleElements.count, 0,
                            "Settings should have accessible elements")
@@ -192,9 +178,7 @@ final class AccessibilityTests: BaseUITest {
         // Test that elements appear in logical order for VoiceOver
         tabBar.navigateToDashboard()
         
-        let elements = app.descendants(matching: .any)
-            .allElementsBoundByIndex
-            .filter { $0.isAccessibilityElement && $0.exists }
+        let elements = app.labelledDescendants.allElementsBoundByIndex
         
         // Verify we have navigable elements
         XCTAssertGreaterThan(elements.count, 0, 

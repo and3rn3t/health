@@ -15,7 +15,8 @@ private let logger = AppLogger.app
 struct Andernet_PostureApp: App {
 
     let sharedModelContainer: ModelContainer
-    @State private var showSplash = true
+    /// UI tests skip the splash, which covers the tab bar and swallows early taps.
+    @State private var showSplash = !ProcessInfo.processInfo.arguments.contains("UI_TESTING")
     @State private var cloudSyncService = CloudSyncService()
     @State private var mlModelService = MLModelService.shared
     @State private var deepLinkHandler = DeepLinkHandler()

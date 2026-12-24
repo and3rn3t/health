@@ -98,7 +98,7 @@ struct SessionsListPage {
     }
     
     var emptyStateText: XCUIElement {
-        app.staticTexts["No sessions yet"]
+        app.staticTexts["No Sessions"]
     }
     
     func sessionCell(at index: Int) -> XCUIElement {
@@ -114,7 +114,8 @@ struct SessionsListPage {
     }
     
     var sessionCount: Int {
-        return sessionsList.cells.count
+        // The empty state is itself a cell in the list
+        return emptyStateText.exists ? 0 : sessionsList.cells.count
     }
 }
 
@@ -182,8 +183,9 @@ struct SettingsPage {
         app.navigationBars["Settings"]
     }
     
+    // A SwiftUI Form is backed by a collection view
     var settingsList: XCUIElement {
-        app.scrollViews.firstMatch
+        app.collectionViews.firstMatch
     }
     
     // Common settings sections
