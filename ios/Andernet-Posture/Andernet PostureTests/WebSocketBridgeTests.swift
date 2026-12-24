@@ -241,6 +241,30 @@ struct WSMessageTypeTests {
     }
 }
 
+// MARK: - Deallocation Tests
+
+struct WebSocketBridgeDeallocationTests {
+
+    /// Lets another thread drop the last reference, as URLSession does with its delegate.
+    private final class Holder: @unchecked Sendable {
+        var bridge: WebSocketBridge?
+    }
+
+    @Test func lastReleaseOffMainActorDoesNotCrash() async {
+        let holder = Holder()
+        holder.bridge = await MainActor.run { WebSocketBridge(baseURL: "wss://test.example.com/ws") }
+
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                holder.bridge = nil
+                continuation.resume()
+            }
+        }
+
+        #expect(holder.bridge == nil)
+    }
+}
+
 // MARK: - Connection State Enum Tests
 
 struct WSConnectionStateTests {
