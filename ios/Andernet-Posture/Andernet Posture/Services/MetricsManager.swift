@@ -66,7 +66,10 @@ final class MetricsManager: NSObject, MXMetricManagerSubscriber {
         if let mem = payload.memoryMetrics {
             let peakMB = mem.peakMemoryUsage.converted(to: .megabytes).value
             let avgSuspendedMB = mem.averageSuspendedMemory.averageMeasurement.converted(to: .megabytes).value
-            AppLogger.performance.info("Memory — peak: \(peakMB, format: .fixed(precision: 1))MB, avg suspended: \(avgSuspendedMB, format: .fixed(precision: 1))MB")
+            AppLogger.performance.info("""
+                Memory — peak: \(peakMB, format: .fixed(precision: 1))MB, \
+                avg suspended: \(avgSuspendedMB, format: .fixed(precision: 1))MB
+                """)
         }
 
         // Animation / scroll hitches
