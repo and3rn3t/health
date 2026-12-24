@@ -22,7 +22,9 @@ class BaseUITest: XCTestCase {
         app = XCUIApplication()
         
         // Set launch arguments for testing
-        app.launchArguments = ["UI_TESTING"]
+        // A fresh simulator has never finished onboarding, which hides the tab bar.
+        // Launch arguments override UserDefaults for this process only.
+        app.launchArguments = ["UI_TESTING", "-hasCompletedOnboarding", "<true/>"]
         
         // Set launch environment for testing
         app.launchEnvironment = [
