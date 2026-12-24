@@ -23,7 +23,8 @@ export default {
     low: 60,
     break: 50,
   },
-  concurrency: 2,
+  // GitHub runners for public repos have 4 cores
+  concurrency: process.env.CI ? 4 : 2,
   timeoutMS: 30_000,
   incremental: true,
   incrementalFile: '.stryker-incremental.json',
