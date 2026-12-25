@@ -164,5 +164,5 @@
     "node": ">=24.13.0",
     "pnpm": ">=11.11.0"
   },
-  "packageManager": "pnpm@11.11.0"
+  "packageManager": "pnpm@11.29.1"
 }
