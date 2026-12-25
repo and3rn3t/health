@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.29
 
 # --- Base build stage --------------------------------------------------------
 FROM node:24-alpine AS base
