@@ -38,6 +38,13 @@ extension XCUIElement {
         self.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
     
+    /// Descendants that VoiceOver can announce.
+    /// `isAccessibilityElement` can't be used here: on XCUIElement it describes the test's
+    /// own proxy object, so it is always false.
+    var labelledDescendants: XCUIElementQuery {
+        descendants(matching: .any).matching(NSPredicate(format: "label != ''"))
+    }
+    
     /// Clear text field and type new text
     func clearAndType(_ text: String) {
         guard self.elementType == .textField || self.elementType == .secureTextField else {
@@ -81,6 +88,11 @@ extension XCUIElement {
 // MARK: - XCUIApplication Extensions
 
 extension XCUIApplication {
+    
+    /// Launch arguments that open the app on its tabs, without the splash or onboarding.
+    /// A fresh simulator has never finished onboarding. `-key value` arguments override
+    /// UserDefaults for the launched process only.
+    static let straightToTabsArguments = ["UI_TESTING", "-hasCompletedOnboarding", "<true/>"]
     
     /// Reset to home screen without terminating
     func returnToHomeScreen() {
@@ -164,9 +176,7 @@ struct AccessibilityTestHelper {
     
     /// Get all focusable elements for VoiceOver
     static func getAllFocusableElements(in app: XCUIApplication) -> [XCUIElement] {
-        return app.descendants(matching: .any)
-            .allElementsBoundByIndex
-            .filter { $0.isAccessibilityElement && $0.exists }
+        return app.labelledDescendants.allElementsBoundByIndex
     }
 }
 

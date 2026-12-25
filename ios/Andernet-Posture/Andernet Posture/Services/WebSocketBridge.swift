@@ -109,13 +109,12 @@ final class WebSocketBridge: NSObject {
         encoder.dateEncodingStrategy = .iso8601
     }
 
-    deinit {
-        MainActor.assumeIsolated {
-            reconnectTask?.cancel()
-            pingTimer?.invalidate()
-            webSocket?.cancel(with: .normalClosure, reason: nil)
-            urlSessionInstance?.invalidateAndCancel()
-        }
+    // URLSession retains its delegate, so the last release can happen on the session's own queue.
+    isolated deinit {
+        reconnectTask?.cancel()
+        pingTimer?.invalidate()
+        webSocket?.cancel(with: .normalClosure, reason: nil)
+        urlSessionInstance?.invalidateAndCancel()
     }
 
     // MARK: - Lifecycle

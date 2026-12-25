@@ -84,11 +84,9 @@ final class ClinicalTestViewModel {
         setup6MWTCallbacks()
     }
 
-    deinit {
-        MainActor.assumeIsolated {
-            timer?.invalidate()
-            sixMWTAutoCompleteTimer?.invalidate()
-        }
+    isolated deinit {
+        timer?.invalidate()
+        sixMWTAutoCompleteTimer?.invalidate()
     }
 
     // MARK: - TUG Protocol

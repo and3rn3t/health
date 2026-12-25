@@ -22,7 +22,7 @@ class BaseUITest: XCTestCase {
         app = XCUIApplication()
         
         // Set launch arguments for testing
-        app.launchArguments = ["UI_TESTING"]
+        app.launchArguments = XCUIApplication.straightToTabsArguments
         
         // Set launch environment for testing
         app.launchEnvironment = [
