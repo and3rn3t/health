@@ -326,8 +326,8 @@ importers:
         specifier: 4.71.1
         version: 4.71.1
       '@rollup/rollup-win32-x64-msvc':
-        specifier: 4.62.3
-        version: 4.62.3
+        specifier: 4.71.1
+        version: 4.71.1
       lightningcss-linux-x64-gnu:
         specifier: 1.32.0
         version: 1.32.0
@@ -2651,8 +2651,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-win32-x64-msvc@4.62.3':
-    resolution: {integrity: sha512-MOG/3gTOn4Fwf574RVOaY61I5o6P90legkFADiTyn1hyjNydT+cerU2rLUwPdZkKKyJ+iT+K9p7WXK4LM1Ka6g==}
+  '@rollup/rollup-win32-x64-msvc@4.71.1':
+    resolution: {integrity: sha512-YYcodNoko0rmfbnCZIy5m9TXIHNy1c5AxtQBANLZqvUQCVY5EmV4rZNQes15IIk/xJg9ISV0FVie4IzdWTOe8Q==}
     cpu: [x64]
     os: [win32]
 
@@ -7927,7 +7927,7 @@ snapshots:
   '@rollup/rollup-linux-x64-gnu@4.71.1':
     optional: true
 
-  '@rollup/rollup-win32-x64-msvc@4.62.3':
+  '@rollup/rollup-win32-x64-msvc@4.71.1':
     optional: true
 
   '@sec-ant/readable-stream@0.4.1': {}
