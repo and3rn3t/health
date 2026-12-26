@@ -332,8 +332,8 @@ importers:
         specifier: 1.33.0
         version: 1.33.0
       lightningcss-win32-x64-msvc:
-        specifier: 1.32.0
-        version: 1.32.0
+        specifier: 1.33.0
+        version: 1.33.0
 
 packages:
 
