@@ -1,63 +1,66 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 
+# A PR is listed in every category it has a label for. A category without
+# `semver-increment` counts as a patch, and so does a PR that matches nothing.
 categories:
   - title: '🚀 Features'
-    labels:
-      - 'feature'
-      - 'enhancement'
+    semver-increment: 'minor'
+    when:
+      labels:
+        - 'feature'
+        - 'enhancement'
   - title: '🐛 Bug Fixes'
-    labels:
-      - 'fix'
-      - 'bugfix'
-      - 'bug'
+    when:
+      labels:
+        - 'fix'
+        - 'bugfix'
+        - 'bug'
   - title: '🏥 Health & Safety'
-    labels:
-      - 'health'
-      - 'security'
-      - 'hipaa'
+    when:
+      labels:
+        - 'health'
+        - 'security'
+        - 'hipaa'
   - title: '📱 iOS'
-    labels:
-      - 'ios'
-      - 'swift'
-      - 'healthkit'
+    when:
+      labels:
+        - 'ios'
+        - 'swift'
+        - 'healthkit'
   - title: '☁️ Worker / Backend'
-    labels:
-      - 'worker'
-      - 'backend'
-      - 'cloudflare'
+    when:
+      labels:
+        - 'worker'
+        - 'backend'
+        - 'cloudflare'
   - title: '🧪 Testing'
-    labels:
-      - 'test'
-      - 'testing'
+    when:
+      labels:
+        - 'test'
+        - 'testing'
   - title: '📦 Dependencies'
-    labels:
-      - 'dependencies'
+    when:
+      labels:
+        - 'dependencies'
   - title: '🧹 Maintenance'
-    labels:
-      - 'chore'
-      - 'refactor'
-      - 'docs'
+    when:
+      labels:
+        - 'chore'
+        - 'refactor'
+        - 'docs'
 
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+  # Sets the version only: it adds no section to the notes.
+  - type: 'version-resolver'
+    semver-increment: 'major'
+    when:
+      labels:
+        - 'major'
+        - 'breaking'
+
+# No `change-template` on purpose: v7 and v8 name its variables differently, and
+# each version's default lists the title, PR number and authors.
 change-title-escapes: '\<*_&'
-
-version-resolver:
-  major:
-    labels:
-      - 'major'
-      - 'breaking'
-  minor:
-    labels:
-      - 'feature'
-      - 'enhancement'
-  patch:
-    labels:
-      - 'fix'
-      - 'bugfix'
-      - 'chore'
-      - 'dependencies'
-  default: patch
 
 autolabeler:
   - label: 'feature'

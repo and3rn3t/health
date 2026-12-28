@@ -1,2 +1,4 @@
 .editorconfig
 commitlint.config.mjs
+# Health's own release note categories (Health & Safety, iOS, Worker / Backend), autolabeler rules and Contributors section.
+.github/release-drafter.yml
