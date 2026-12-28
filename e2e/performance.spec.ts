@@ -49,11 +49,15 @@ test.describe('Performance', () => {
     const app = new AppPage(page);
     await app.goto();
 
-    // Track navigation events — SPA should not trigger hard navigations
-    const navigations: string[] = [];
-    page.on('framenavigated', (frame) => {
-      if (frame === page.mainFrame()) {
-        navigations.push(frame.url());
+    // Only a real page load asks the server for a document. Route changes don't, and
+    // counting `framenavigated` instead is unreliable: WebKit reports each one twice.
+    const pageLoads: string[] = [];
+    page.on('request', (request) => {
+      if (
+        request.isNavigationRequest() &&
+        request.frame() === page.mainFrame()
+      ) {
+        pageLoads.push(request.url());
       }
     });
 
@@ -62,9 +66,7 @@ test.describe('Performance', () => {
     await app.clickSidebarItem('settings');
     await app.clickSidebarItem('dashboard');
 
-    // TanStack Router can emit same-document navigation events for route changes.
-    // Keep this bounded to guard against unexpected hard reload loops.
-    expect(navigations.length).toBeLessThanOrEqual(5);
+    expect(pageLoads).toEqual([]);
   });
 
   test('lazy-loaded tabs render within timeout', async ({
