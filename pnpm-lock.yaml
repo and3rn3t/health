@@ -7,7 +7,7 @@ settings:
 overrides:
   minimatch@<3.1.4: 11.0.27
   minimatch@>=9.0.0,<9.0.7: 11.0.27
-  minimatch@>=7.0.0 <11.0.1: 11.0.27
+  minimatch@>=7.0.0 <11.0.1: 11.0.28
   esbuild@>=0.27.3 <0.28.1: 0.28.2
   picomatch@<2.3.2: 2.3.2
   picomatch@>=4.0.0,<4.0.4: 4.0.4
@@ -4633,6 +4633,10 @@ packages:
     resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==}
     engines: {node: 20 || >=22}
 
+  minimatch@11.0.28:
+    resolution: {integrity: sha512-jtXG/cRrI1RoEbBqbbMYLA/+rXk52vFbsbo5wW4+YnBnUwhQHbVT0/mPgdfwTlKq2m2MGRrWKELY/UomAaL0VQ==}
+    engines: {node: 20 || >=22}
+
   minimatch@5.1.9:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
@@ -8038,7 +8042,7 @@ snapshots:
       execa: 9.6.1
       json-rpc-2.0: 1.7.1
       lodash.groupby: 4.6.0
-      minimatch: 11.0.27
+      minimatch: 11.0.28
       mutation-server-protocol: 0.4.1
       mutation-testing-elements: 3.7.3
       mutation-testing-metrics: 3.7.3
@@ -10033,6 +10037,11 @@ snapshots:
       brace-expansion: 5.1.6
 
   minimatch@11.0.27:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.13
+      brace-expansion: 5.1.6
+
+  minimatch@11.0.28:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
