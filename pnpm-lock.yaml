@@ -6,7 +6,7 @@ settings:
 
 overrides:
   minimatch@<3.1.4: 11.0.28
-  minimatch@>=9.0.0,<9.0.7: 11.0.27
+  minimatch@>=9.0.0,<9.0.7: 11.0.28
   minimatch@>=7.0.0 <11.0.1: 11.0.28
   esbuild@>=0.27.3 <0.28.1: 0.28.2
   picomatch@<2.3.2: 2.3.2
@@ -4627,10 +4627,6 @@ packages:
 
   minimatch@11.0.20:
     resolution: {integrity: sha512-X7fy4MvfXcAfczUoo+PJm3HGgJQW6AeDXTjrfTSj3CQe7kWrSP34FataWix0jI5+nyhWFoLtnP9nuyKWjpOqhw==}
-    engines: {node: 20 || >=22}
-
-  minimatch@11.0.27:
-    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==}
     engines: {node: 20 || >=22}
 
   minimatch@11.0.28:
@@ -10034,11 +10030,6 @@ snapshots:
   minimatch@11.0.20:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.9
-      brace-expansion: 5.1.6
-
-  minimatch@11.0.27:
-    dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
 
   minimatch@11.0.28:
