@@ -7,8 +7,8 @@
 - **Frontend**: React 19 (TS) + Vite, Tailwind v4, Radix UI, TanStack Query.
 - **Runtime**: Cloudflare Workers (Hono) for static assets + API. Worker entry: `src/worker.ts` → `dist-worker/index.js`.
 - **iOS**: Swift/HealthKit app in `ios/` — singletons (`AppConfig.shared`, `HealthKitManager.shared`), WebSocket bridge.
-- **Auth**: Auth0 with JWT verification (JWKS + HS256 fallback). Config in `src/lib/auth0Config.ts` and `wrangler.toml`.
-- **Data**: Client-side `useKV` from `@/hooks/useLocalKV`; server-side Cloudflare KV/R2 via Wrangler bindings.
+- **Auth**: Auth0 with JWT verification (JWKS + HS256 fallback). Config in `src/lib/auth0Config.ts` and `cloudflare/cloudflare.config.ts`.
+- **Data**: Client-side `useKV` from `@/hooks/useLocalKV`; server-side Cloudflare KV/R2 via Worker bindings.
 
 ## Architecture and boundaries
 
@@ -57,7 +57,7 @@
 ## Cloudflare Worker best practices
 
 - Hono handlers + `serveStatic` for assets/fallback.
-- Web APIs only. Access env via `c.env`. Secrets in Wrangler — never hardcode.
+- Web APIs only. Access env via `c.env`. Secrets on the Worker — never hardcode.
 - Validate `c.req.json()` with zod; return `c.json(result, status)`; 400 on bad input.
 - Keep Worker bundles small and edge-safe.
 
@@ -90,7 +90,7 @@
 - Networking: `fetch` + React Query. Workers: `c.req`/`c.env`.
 - Realtime: `WebSocket` API; envelopes `{ type, data, timestamp }` + zod.
 - Styling: Tailwind utilities + existing components; no CSS-in-JS.
-- Storage: `useKV` from `@/hooks/useLocalKV` (client); Cloudflare KV/R2 (server, bind in wrangler.toml).
+- Storage: `useKV` from `@/hooks/useLocalKV` (client); Cloudflare KV/R2 (server, bind in cloudflare/cloudflare.config.ts).
 
 ## Don'ts
 

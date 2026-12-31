@@ -94,11 +94,11 @@ For detailed iOS setup, see the [iOS docs](../../ios/docs/INDEX.md).
    - Allowed Callback URLs: `http://localhost:5173/callback`
    - Allowed Logout URLs: `http://localhost:5173`
 
-3. **Set Secrets via Wrangler**
+3. **Set Secrets on the Worker** (each command asks for the value)
 
    ```bash
-   wrangler secret put AUTH0_CLIENT_SECRET
-   wrangler secret put DEVICE_JWT_SECRET
+   pnpm cf workers secrets update AUTH0_CLIENT_SECRET --worker health-app-prod --type secret_text
+   pnpm cf workers secrets update DEVICE_JWT_SECRET --worker health-app-prod --type secret_text
    ```
 
 Auth0 configuration is documented in the [Security Baseline](../security/SECURITY_BASELINE.md) and [Architecture](../architecture/ARCHITECTURE.md) guides.
@@ -136,7 +136,7 @@ pnpm deploy:prod      # Deploy to production
 
 - **`package.json`**: Node.js dependencies and scripts
 - **`vite.config.ts`**: Web app build configuration
-- **`wrangler.toml`**: Cloudflare Worker configuration
+- **`cloudflare/cloudflare.config.ts`**: Cloudflare Worker configuration
 - **`tsconfig.json`**: TypeScript configuration
 - **`.vscode/tasks.json`**: VS Code task definitions
 
@@ -178,10 +178,10 @@ make lint              # SwiftLint
 
 ## Deployment Setup
 
-### Development Deployment
+### Preview Deployment
 
 ```bash
-pnpm cf:deploy
+pnpm deploy:preview
 ```
 
 ### Production Deployment

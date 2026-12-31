@@ -46,10 +46,12 @@ This guide covers the development and deployment setup for VitalSense using Clou
 
 ## Deployment
 
-### Development Deployment
+### Preview Deployment
+
+The shared test copy, `health-app-preview`:
 
 ```bash
-pnpm cf:deploy
+pnpm deploy:preview
 ```
 
 ### Production Deployment
@@ -65,22 +67,18 @@ pnpm deploy:prod
 
 ## Cloudflare Workers Setup
 
-1. **Install Wrangler CLI:**
+1. **Install `cf`, Cloudflare's CLI:** `pnpm install` does it. Run it as `pnpm cf <command>`.
+
+2. **Login to Cloudflare** (once per computer; it doesn't use an older Wrangler login):
 
    ```bash
-   npm install -g wrangler
-   ```
-
-2. **Login to Cloudflare:**
-
-   ```bash
-   wrangler login
+   pnpm cf auth login
    ```
 
 3. **Configure KV and R2:**
-   - Create KV namespace: `wrangler kv:namespace create "HEALTH_KV"`
-   - Create R2 bucket: `wrangler r2 bucket create health-storage`
-   - Update the IDs in `wrangler.toml`
+   - Create KV namespace: `pnpm cf kv namespaces create --title HEALTH_KV`
+   - Create R2 bucket: `pnpm cf r2 buckets create --name health-storage`
+   - Update the IDs in `cloudflare/cloudflare.config.ts`
 
 ## IDE Setup
 
@@ -104,7 +102,7 @@ The project includes optimized VS Code settings:
 ├── src/
 │   ├── worker.ts           # Cloudflare Worker entry point
 │   └── ...                 # React app source
-├── wrangler.toml           # Cloudflare Workers configuration
+├── cloudflare/             # Cloudflare Workers configuration, for `cf`
 └── vite.worker.config.ts   # Vite config for worker build
 ```
 
@@ -113,4 +111,4 @@ The project includes optimized VS Code settings:
 - Ensure all environment variables are set correctly
 - Check Cloudflare dashboard for KV/R2 resource IDs
 - Verify GitHub repository secrets are configured
-- Use `wrangler tail` to debug worker issues
+- Use `pnpm cf observability tail --worker health-app-prod` to debug worker issues

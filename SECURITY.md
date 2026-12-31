@@ -29,7 +29,7 @@ This policy covers:
 ### Authentication & Authorization
 
 - **Auth0** with JWKS-verified JWTs for web users.
-- **HS256 device tokens** for iOS devices (secret stored in Wrangler secrets, never in source).
+- **HS256 device tokens** for iOS devices (secret stored as a Worker secret, never in source).
 - All `/api/*` routes are auth-gated; health check endpoints require authenticated context.
 
 ### Data Protection
@@ -58,15 +58,15 @@ This policy covers:
 
 ### Secrets Management
 
-- Secrets stored via `wrangler secret put` — never hardcoded.
+- Secrets stored via `pnpm cf workers secrets update` — never hardcoded.
 - See `docs/security/SECRET_MANAGEMENT.md` for the rotation procedure.
 - Environment variables in `.env.development.local` (git-ignored) for local dev.
 
 ## Supported Versions
 
-| Version | Supported |
-| ------- | --------- |
-| Latest `main` | Yes |
+| Version       | Supported   |
+| ------------- | ----------- |
+| Latest `main` | Yes         |
 | Older commits | Best effort |
 
 ## Policy

@@ -1,3 +1,7 @@
+# cloudflare/ is its own package, so `cf` packs the Worker there and leaves the app's Vite set-up alone
+packages:
+  - cloudflare
+
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild

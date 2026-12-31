@@ -1,6 +1,6 @@
 import { app } from '../../worker';
 
-// Lightweight in-process Hono test harness to avoid needing wrangler dev.
+// Lightweight in-process Hono test harness to avoid needing cf dev.
 // Provides helper to invoke a route with optional env overrides and automatic JSON parsing.
 
 export interface HarnessCallOptions extends RequestInit {

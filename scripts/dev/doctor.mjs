@@ -86,11 +86,11 @@ console.log('\nTooling:');
 
 check('TypeScript compiler', () => commandVersion('npx', ['tsc', '--version']));
 
-check('Wrangler CLI', () => {
+check('Cloudflare CLI (cf)', () => {
   try {
-    commandVersion('npx', ['wrangler', '--version']);
+    commandVersion('pnpm', ['--dir', 'cloudflare', 'exec', 'cf', '--version']);
   } catch {
-    throw new Error('Wrangler not found. Run: pnpm add -D wrangler');
+    throw new Error('cf not found. Run: pnpm install');
   }
 });
 
@@ -115,7 +115,7 @@ const requiredFiles = [
   'tsconfig.json',
   'vite.config.ts',
   'vite.worker.config.ts',
-  'wrangler.toml',
+  'cloudflare/cloudflare.config.ts',
   'eslint.config.js',
   'vitest.config.ts',
   'playwright.config.ts',

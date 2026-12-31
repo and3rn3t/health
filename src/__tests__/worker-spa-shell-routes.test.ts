@@ -65,4 +65,13 @@ describe('worker: routes that serve the SPA shell', () => {
       expect(res.status).toBe(500);
     }
   );
+
+  it('never looks up a WebSocket request as a file', async () => {
+    const { env, fetch } = makeEnv(okShell);
+    await app.fetch(
+      new Request('https://x.test/ws', { headers: { upgrade: 'websocket' } }),
+      env
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

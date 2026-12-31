@@ -13,9 +13,9 @@
 # Main health platform
 health.andernet.dev          CNAME   health-app.workers.dev
 
-# Or use Worker route (configured in wrangler.toml)
+# Or use Worker route (configured in cloudflare/cloudflare.config.ts)
 # This is automatically handled when you deploy with:
-# wrangler deploy --env production
+# pnpm deploy:prod
 ```
 
 ### **Phase 2: API Separation (When API traffic grows)**
@@ -47,7 +47,7 @@ caregiver.health.andernet.dev CNAME  health-caregiver.workers.dev
 
 ```bash
 # Deploy to health.andernet.dev
-wrangler deploy --env production
+pnpm deploy:prod
 
 # Test the deployment
 curl https://health.andernet.dev/health
@@ -85,7 +85,7 @@ Your domain setup is **production-ready**! You can:
 1. **Test current deployment**:
 
    ```bash
-   wrangler deploy --env production
+   pnpm deploy:prod
    ```
 
 2. **Verify health endpoint**:

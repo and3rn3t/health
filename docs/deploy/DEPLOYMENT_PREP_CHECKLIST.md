@@ -13,26 +13,25 @@
 
 ```bash
 # Create KV namespaces for persistent data
-wrangler kv namespace create HEALTH_KV --env development
-wrangler kv namespace create HEALTH_KV --preview --env development
+pnpm cf kv namespaces create --title HEALTH_KV
 
-# Update wrangler.toml with the returned IDs
+# Update cloudflare/cloudflare.config.ts with the returned ID
 ```
 
 ### 2. **Secrets Configuration**
 
 ```bash
 # Essential secrets for full functionality
-wrangler secret put DEVICE_JWT_SECRET --env development
+pnpm cf workers secrets update DEVICE_JWT_SECRET --worker health-app-preview --type secret_text
 # Generate a strong value: openssl rand -hex 32
 
-wrangler secret put ENC_KEY --env development
+pnpm cf workers secrets update ENC_KEY --worker health-app-preview --type secret_text
 # Generate: openssl rand -base64 32
 
 # Optional API integration secrets
-wrangler secret put API_ISS --env development
-wrangler secret put API_AUD --env development
-wrangler secret put API_JWKS_URL --env development
+pnpm cf workers secrets update API_ISS --worker health-app-preview --type secret_text
+pnpm cf workers secrets update API_AUD --worker health-app-preview --type secret_text
+pnpm cf workers secrets update API_JWKS_URL --worker health-app-preview --type secret_text
 ```
 
 ### 3. **Database/Storage Testing**
@@ -64,7 +63,7 @@ pnpm test:e2e
 
 ```bash
 # Worker log tailing
-wrangler tail
+pnpm cf observability tail --worker health-app-preview
 ```
 
 ### 7. **Security Validation**
@@ -86,8 +85,8 @@ wrangler tail
 ### 9. **Deployment Pipeline Testing**
 
 ```bash
-# Deploy to development
-pnpm cf:deploy
+# Deploy the shared test copy
+pnpm deploy:preview
 
 # Deploy to production
 pnpm deploy:prod

@@ -9,7 +9,12 @@ import {
   requireAuth,
   shouldSample,
 } from './helpers';
-import { exportSpan, parseTraceContext, startSpan, toTraceparent } from './tracing';
+import {
+  exportSpan,
+  parseTraceContext,
+  startSpan,
+  toTraceparent,
+} from './tracing';
 import type { Env } from './types';
 
 /**
@@ -29,7 +34,10 @@ export function registerMiddleware(app: Hono<{ Bindings: Env }>) {
       .filter(Boolean);
     const traceCtx = parseTraceContext(c.req.header('traceparent'));
     const correlationId = traceCtx.traceId.slice(0, 36);
-    const { ctx: spanCtx, finish: finishSpan } = startSpan(traceCtx, 'http.request');
+    const { ctx: spanCtx, finish: finishSpan } = startSpan(
+      traceCtx,
+      'http.request'
+    );
 
     if (c.req.method === 'OPTIONS') {
       const h = corsHeaders(origin, allowed);
@@ -155,9 +163,14 @@ export function registerMiddleware(app: Hono<{ Bindings: Env }>) {
         });
         exportSpan(
           (c.env as Record<string, unknown>)?.PERFORMANCE_ANALYTICS as
-            | { writeDataPoint: (e: { blobs: string[]; doubles: number[] }) => void }
+            | {
+                writeDataPoint: (e: {
+                  blobs: string[];
+                  doubles: number[];
+                }) => void;
+              }
             | undefined,
-          span,
+          span
         );
       }
     } catch {
@@ -197,10 +210,12 @@ export function registerMiddleware(app: Hono<{ Bindings: Env }>) {
   });
 
   // -----------------------------------------------------------------------
-  // Serve static assets via Wrangler [assets] binding
+  // Serve static assets via the ASSETS binding
   // -----------------------------------------------------------------------
   app.use('/*', async (c, next) => {
     if (c.req.method !== 'GET') return next();
+    // A WebSocket request is never for a file, and `cf dev` crashes when one is looked up
+    if (c.req.header('upgrade')?.toLowerCase() === 'websocket') return next();
     const urlObj = new URL(c.req.url);
     const p = urlObj.pathname;
     if (p === '/app-config.js') return next();

@@ -30,13 +30,13 @@ Additional dev-only diagnostics:
 
 ## Cloudflare Analytics Engine
 
-Production uses three Analytics Engine datasets (configured in `wrangler.toml`):
+Production uses three Analytics Engine datasets (configured in `cloudflare/cloudflare.config.ts`):
 
-| Dataset | Purpose |
-|---------|---------|
-| `HEALTH_ANALYTICS` | Health data sync events, fall detection, user engagement |
-| `SECURITY_ANALYTICS` | Auth attempts, rate limiting, suspicious activity |
-| `PERFORMANCE_ANALYTICS` | Response times, error rates, endpoint usage |
+| Dataset                 | Purpose                                                  |
+| ----------------------- | -------------------------------------------------------- |
+| `HEALTH_ANALYTICS`      | Health data sync events, fall detection, user engagement |
+| `SECURITY_ANALYTICS`    | Auth attempts, rate limiting, suspicious activity        |
+| `PERFORMANCE_ANALYTICS` | Response times, error rates, endpoint usage              |
 
 ## Monitoring Dashboard
 

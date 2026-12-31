@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const runAgainstWorker = process.env.E2E_USE_WRANGLER === 'true';
+const runAgainstWorker = process.env.E2E_USE_WORKER === 'true';
 
 export default defineConfig({
   testDir: './e2e',
@@ -8,13 +8,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // NOTE: e2e/websocket.spec.ts's long-lived WebSocket connections trigger a
-  // known, longstanding workerd bug when run against `wrangler dev`
-  // (E2E_USE_WRANGLER) — the runtime logs "disconnected: ... Broken pipe" /
+  // known, longstanding workerd bug when run against the local Worker
+  // (E2E_USE_WORKER) — the runtime logs "disconnected: ... Broken pipe" /
   // "Uncaught exception: kj/async-io-unix.c++" and drops connections after a
   // few minutes, unrelated to Playwright's worker count (confirmed: still
   // happens with workers=1). This is tracked upstream, unresolved as of
-  // wrangler 4.107.0: https://github.com/cloudflare/workerd/issues/1401
-  // A previous attempt to fix this by capping workers to 1 for wrangler runs
+  // wrangler 4.107.0 (`cf dev` uses the same runtime): https://github.com/cloudflare/workerd/issues/1401
+  // A previous attempt to fix this by capping workers to 1 for Worker runs
   // did not help and was reverted — left as flat 4 for both paths.
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI
@@ -49,11 +49,14 @@ export default defineConfig({
   ],
   webServer: {
     command: runAgainstWorker
-      ? 'pnpm exec wrangler dev --port 4173 --host 127.0.0.1'
+      ? 'pnpm build:worker && pnpm cf dev --port 4173 --host 127.0.0.1'
       : 'pnpm preview',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,
     timeout: runAgainstWorker ? 120_000 : 30_000,
+    // `cf dev` runs its server as a separate process, and only stops it when asked nicely. The
+    // default (SIGKILL) would leave it running, and Playwright would wait for it forever.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
   },
 
   // Accessibility testing: use @axe-core/playwright in test files

@@ -3,7 +3,7 @@
  *
  * Route handlers, middleware, helpers, and types are split into focused modules
  * under `src/worker/`. This file wires them together and re-exports the
- * platform symbols that Wrangler / tests expect.
+ * platform symbols that cloudflare.config.ts / tests expect.
  */
 import { Hono } from 'hono';
 import { purgeOldHealthData, type KVNamespaceLite } from '@/lib/retention';
@@ -139,7 +139,7 @@ export async function scheduled(
 }
 
 // ---------------------------------------------------------------------------
-// Durable Object: RateLimiter (re-exported for Wrangler binding)
+// Durable Object: RateLimiter (exported for its binding)
 // ---------------------------------------------------------------------------
 
 export { RateLimiter } from '@/rateLimiter';

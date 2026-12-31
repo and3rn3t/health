@@ -5,7 +5,7 @@ dist
 dist-worker
 .vite
 test-build
-.wrangler
+.cloudflare
 
 # Ignore all JS/TS files in node_modules
 node_modules

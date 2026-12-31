@@ -49,11 +49,11 @@ This repo handles health-related data. The following baseline safeguards help al
 
 ### Environment and secrets
 
-- Configure secrets via Wrangler, not in code or `wrangler.toml`:
+- Configure secrets on the Worker (`pnpm cf workers secrets update`), not in code or `cloudflare/cloudflare.config.ts`:
   - `ENC_KEY` (base64 32 bytes) – AES-GCM app-encryption key.
   - `API_AUD`, `API_ISS` – JWT audience and issuer.
   - Optionally `WS_API_KEY` for local WebSocket.
-- Non-secret variables (safe in `wrangler.toml`): `ALLOWED_ORIGINS`, `ENVIRONMENT`.
+- Non-secret variables (safe in `cloudflare/cloudflare.config.ts`): `ALLOWED_ORIGINS`, `ENVIRONMENT`.
 
 ### Incident response
 

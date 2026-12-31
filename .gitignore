@@ -35,10 +35,12 @@ dist-ssr
 .env.test.local
 .env.production.local
 
+# Secrets for the local Worker (`pnpm cf:dev`)
+.dev.vars
+.dev.vars.*
+
 # Cloudflare Workers
-.wrangler/
-wrangler.toml.bak
-wrangler.*.toml.bak
+.cloudflare/
 worker-configuration.d.ts
 dist-worker/
 
@@ -111,8 +113,6 @@ __pycache__/
 # Playwright
 playwright-report/
 
-# Wrangler test artifacts
-.wrangler-test/
 
 # Secrets (NEVER track)
 .secrets/

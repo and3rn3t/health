@@ -4,19 +4,19 @@
 
 1. **Never commit secrets** to Git — not even "dev-local" values.
 2. **Use environment-specific mechanisms** for each target:
-   - **Local dev**: `.env.development.local` (gitignored)
-   - **Cloudflare Workers**: `wrangler secret put <NAME>`
+   - **Local dev**: `.env.development.local` for the app, `.dev.vars` for the Worker (both gitignored)
+   - **Cloudflare Workers**: `pnpm cf workers secrets update <NAME> --worker <worker> --type secret_text`, which asks for the value
    - **Docker Compose**: `${VAR:-default}` syntax referencing a `.env` file
    - **CI/CD**: GitHub Actions secrets (`${{ secrets.NAME }}`)
 
 ## Required Secrets
 
-| Secret | Purpose | Where to set |
-|--------|---------|--------------|
-| `DEVICE_JWT_SECRET` | HS256 signing key for iOS device auth tokens | `wrangler secret put DEVICE_JWT_SECRET` |
-| `ENC_KEY` | AES-256 base64 key for encrypting health data at rest | `wrangler secret put ENC_KEY` |
-| `CLOUDFLARE_API_TOKEN` | Deploy token for `wrangler deploy` | GitHub Actions secret |
-| `SONAR_TOKEN` | SonarCloud analysis token | GitHub Actions secret |
+| Secret                 | Purpose                                               | Where to set          |
+| ---------------------- | ----------------------------------------------------- | --------------------- |
+| `DEVICE_JWT_SECRET`    | HS256 signing key for iOS device auth tokens          | Worker secret         |
+| `ENC_KEY`              | AES-256 base64 key for encrypting health data at rest | Worker secret         |
+| `CLOUDFLARE_API_TOKEN` | Deploy token for `cf deploy`                          | GitHub Actions secret |
+| `SONAR_TOKEN`          | SonarCloud analysis token                             | GitHub Actions secret |
 
 ## Local Development
 
@@ -24,8 +24,9 @@
 # Create your local env file (already gitignored)
 cp .env.development.local.example .env.development.local
 
-# Or set secrets for local wrangler dev
-echo "dev-local" | wrangler secret put DEVICE_JWT_SECRET --env development
+# Secrets for the local Worker (`pnpm cf:dev`), also gitignored. Only the names listed under
+# "development" in cloudflare/cloudflare.config.ts are read.
+echo 'DEVICE_JWT_SECRET="dev-local"' >> .dev.vars
 ```
 
 ## Production
@@ -34,9 +35,9 @@ echo "dev-local" | wrangler secret put DEVICE_JWT_SECRET --env development
 # Generate a strong secret (32+ bytes)
 openssl rand -base64 32
 
-# Set via Wrangler CLI
-wrangler secret put DEVICE_JWT_SECRET --env production
-wrangler secret put ENC_KEY --env production
+# Set on the live Worker
+pnpm cf workers secrets update DEVICE_JWT_SECRET --worker health-app-prod --type secret_text
+pnpm cf workers secrets update ENC_KEY --worker health-app-prod --type secret_text
 ```
 
 ## Rotation
@@ -54,7 +55,7 @@ wrangler secret put ENC_KEY --env production
    ```
 2. Set secret for target environment:
    ```bash
-   wrangler secret put DEVICE_JWT_SECRET --env production
+   pnpm cf workers secrets update DEVICE_JWT_SECRET --worker health-app-prod --type secret_text
    ```
 3. Repeat for development/staging if applicable.
 4. Update rotation metadata in `.secrets/rotation.json`:
@@ -65,7 +66,7 @@ wrangler secret put ENC_KEY --env production
      "notes": "reason / ticket id"
    }
    ```
-5. Deploy Worker: `wrangler deploy --env production`.
+5. Deploy Worker: `pnpm deploy:prod`.
 6. Monitor logs for auth errors for 15 minutes.
 
 ### Impact of Rotation

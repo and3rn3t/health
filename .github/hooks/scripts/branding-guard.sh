@@ -14,7 +14,7 @@ case "$FILE_PATH" in
   *.lock|*.json|*.yaml|*.yml|*.toml|CHANGELOG*|*.svg|*.png|*.ico)
     exit 0
     ;;
-  *wrangler.toml|*package.json|*docker-compose*|*Dockerfile*)
+  *cloudflare.config.ts|*package.json|*docker-compose*|*Dockerfile*)
     exit 0
     ;;
 esac

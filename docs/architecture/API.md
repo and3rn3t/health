@@ -4,7 +4,7 @@ The Cloudflare Worker exposes lightweight, edge-friendly APIs using Hono. All re
 
 ## Base URL
 
-- Dev: `http://localhost:8787` (Wrangler)
+- Dev: `http://localhost:8787` (`pnpm cf:dev`)
 - Prod: Workers domain for your account/env
 
 ## Routes
@@ -74,7 +74,15 @@ Issuing a plain HTTP GET to `/ws` (omitting the `Upgrade: websocket` header) ret
 {
   "ok": true,
   "upgradeRequired": true,
-  "supportedMessageTypes": ["connection_established", "live_health_update", "historical_data_update", "emergency_alert", "client_presence", "pong", "error"],
+  "supportedMessageTypes": [
+    "connection_established",
+    "live_health_update",
+    "historical_data_update",
+    "emergency_alert",
+    "client_presence",
+    "pong",
+    "error"
+  ],
   "analyticsVersions": { "gait": "<hash>", "fallRisk": "<hash>" },
   "timestamp": "2025-09-19T18:45:12.123Z"
 }

@@ -50,6 +50,8 @@ docs
 .env.development
 .env.test
 .env.production
+.dev.vars
+.dev.vars.*
 
 # Logs
 logs
@@ -61,9 +63,7 @@ Thumbs.db
 ehthumbs.db
 
 # Cloudflare
-.wrangler
-wrangler.toml.bak
-*.toml.bak
+.cloudflare
 
 # Cache
 .cache
