@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/test/a11y-helpers';
-import FallDetection from '@/components/health/FallDetection';
+import FallRisk from '@/components/health/FallRisk';
 import { ConnectedDevices } from '@/components/health/ConnectedDevices';
 import { DeviceStatusIndicator } from '@/components/health/DeviceStatusIndicator';
 import UserSettingsPanel from '@/components/settings/UserSettingsPanel';
@@ -10,7 +10,13 @@ import { renderWithProviders } from '@/test/render';
 // Mock hooks that open WebSocket connections or create timers
 vi.mock('@/hooks/useLiveHealthData', () => ({
   useLiveHealthData: () => ({
-    state: { connectionState: 'disconnected', metrics: [], historicalData: [], clientPresence: null, error: null },
+    state: {
+      connectionState: 'disconnected',
+      metrics: [],
+      historicalData: [],
+      clientPresence: null,
+      error: null,
+    },
     connectionState: 'disconnected',
     sendMessage: vi.fn(),
     connect: vi.fn(),
@@ -56,9 +62,9 @@ vi.mock('@/hooks/useWebSocket', () => ({
  * than waiting for E2E axe scans.
  */
 describe('Component Accessibility Audits', () => {
-  describe('FallDetection', () => {
+  describe('FallRisk', () => {
     it('passes axe accessibility audit', async () => {
-      const { container } = render(<FallDetection />);
+      const { container } = render(<FallRisk />);
       await expectNoA11yViolations(container);
     });
   });

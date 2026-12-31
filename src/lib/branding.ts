@@ -9,11 +9,11 @@
 // ─── App Identity ───────────────────────────────────────────────────────────
 
 export const APP_NAME = 'VitalSense' as const;
-export const APP_TAGLINE = 'Apple Health Insights & Fall Risk Monitor' as const;
+export const APP_TAGLINE = 'Apple Health Insights & Walking Analysis' as const;
 export const APP_DESCRIPTION =
-  'Your comprehensive health companion with advanced analytics, fall risk monitoring, and emergency safety features. Track Apple Health data with AI-powered insights.' as const;
+  'See your Apple Health data in one place: activity, walking and how they change over time.' as const;
 export const APP_SHORT_DESCRIPTION =
-  'Your comprehensive health companion with advanced analytics and safety monitoring' as const;
+  'Your Apple Health data in one place' as const;
 export const APP_AUTHOR = 'VitalSense Health Technologies' as const;
 export const APP_URL = 'https://health.andernet.dev' as const;
 

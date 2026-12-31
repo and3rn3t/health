@@ -1,6 +1,6 @@
 # VitalSense — Documentation Hub
 
-> Health monitoring platform: Apple Health insights, fall risk detection, emergency alerts, caregiver dashboards.
+> Your Apple Health data on the web and iPhone, with a focus on how you walk. It does not detect falls and does not alert anyone.
 
 The full list of documents is in the **[Documentation Index](DOCUMENTATION_INDEX.md)**.
 

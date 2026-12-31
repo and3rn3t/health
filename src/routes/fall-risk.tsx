@@ -3,16 +3,16 @@ import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton';
 import { createFileRoute } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 
-const FallDetection = lazy(() => import('@/components/health/FallDetection'));
+const FallRisk = lazy(() => import('@/components/health/FallRisk'));
 
 function FallRiskPage() {
   return (
     <PageLayout
-      title="Fall Detection"
-      subtitle="AI-powered fall detection with automatic emergency alerts"
+      title="Fall Risk"
+      subtitle="What VitalSense can and cannot do about falls"
     >
       <Suspense fallback={<DashboardSkeleton />}>
-        <FallDetection />
+        <FallRisk />
       </Suspense>
     </PageLayout>
   );

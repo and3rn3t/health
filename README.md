@@ -1,6 +1,6 @@
 # VitalSense
 
-> Health monitoring platform: Apple Health insights, fall risk detection, emergency alerts, caregiver dashboards.
+> Your Apple Health data on the web and iPhone, with a focus on how you walk. It does not detect falls and does not alert anyone.
 
 [![iOS](https://img.shields.io/badge/iOS-26+-black.svg)](https://developer.apple.com/ios/)
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)](https://developer.apple.com/swift/)
@@ -15,7 +15,6 @@
 
 - **Health Data Visualization** — Import and display Apple Health metrics with trend analysis
 - **Fall Risk Assessment** — Real-time gait, balance, and mobility scoring
-- **Emergency Detection & Response** — Automatic fall detection with caregiver alerts
 - **Caregiver Dashboard** — Remote monitoring for family and healthcare providers
 - **Real-time Sync** — WebSocket-based live data streaming between iOS and web
 

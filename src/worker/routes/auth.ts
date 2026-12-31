@@ -360,7 +360,6 @@ route.get('/login', async (c) => {
         <div class="features">
             <p>• Privacy-first health monitoring</p>
             <p>• AI-powered insights</p>
-            <p>• Emergency fall detection</p>
         </div>
 
         <div class="security-note">
