@@ -108,8 +108,8 @@ struct MockHealthKitServiceTests {
         try await mock.saveSession(
             steps: 100,
             walkingSpeed: 1.2,
-            strideLength: 0.75,
-            asymmetry: 0.05,
+            strideLengthM: 1.4,
+            asymmetryPercent: 5,
             doubleSupportPercent: 28,
             distance: 100,
             start: now.addingTimeInterval(-300),
@@ -154,6 +154,86 @@ struct MockHealthKitServiceTests {
         let mock = MockHealthKitService()
         let samples = try await mock.fetchRecentDoubleSupportTime(days: 30)
         #expect(samples.isEmpty)
+    }
+}
+
+// MARK: - Session Sample Tests
+
+/// Checks the value and unit of every sample type that a session writes to Apple Health.
+struct SessionSampleTests {
+
+    private let start = Date(timeIntervalSince1970: 1_000)
+    private let end = Date(timeIntervalSince1970: 1_300)
+
+    private func makeSamples(
+        steps: Int = 0,
+        walkingSpeed: Double? = nil,
+        strideLengthM: Double? = nil,
+        asymmetryPercent: Double? = nil,
+        doubleSupportPercent: Double? = nil,
+        distance: Double? = nil
+    ) -> [HKQuantitySample] {
+        DefaultHealthKitService.makeSessionSamples(
+            steps: steps,
+            walkingSpeed: walkingSpeed,
+            strideLengthM: strideLengthM,
+            asymmetryPercent: asymmetryPercent,
+            doubleSupportPercent: doubleSupportPercent,
+            distance: distance,
+            start: start,
+            end: end
+        )
+    }
+
+    /// The one sample's value in `unit`, after checking that it is the expected type.
+    private func onlyValue(
+        _ samples: [HKQuantitySample],
+        _ identifier: HKQuantityTypeIdentifier,
+        _ unit: HKUnit
+    ) throws -> Double {
+        #expect(samples.count == 1)
+        let sample = try #require(samples.first)
+        #expect(sample.quantityType == HKQuantityType(identifier))
+        return sample.quantity.doubleValue(for: unit)
+    }
+
+    @Test func asymmetryIsSavedAsAFraction() throws {
+        let value = try onlyValue(makeSamples(asymmetryPercent: 5), .walkingAsymmetryPercentage, .percent())
+        #expect(abs(value - 0.05) < 1e-9)
+    }
+
+    @Test func doubleSupportIsSavedAsAFraction() throws {
+        let value = try onlyValue(makeSamples(doubleSupportPercent: 28), .walkingDoubleSupportPercentage, .percent())
+        #expect(abs(value - 0.28) < 1e-9)
+    }
+
+    @Test func strideIsSavedAsOneStep() throws {
+        let value = try onlyValue(makeSamples(strideLengthM: 1.4), .walkingStepLength, .meter())
+        #expect(abs(value - 0.7) < 1e-9)
+    }
+
+    @Test func stepsSpeedAndDistanceAreSavedUnchanged() throws {
+        let metersPerSecond = HKUnit.meter().unitDivided(by: .second())
+        #expect(try onlyValue(makeSamples(steps: 100), .stepCount, .count()) == 100)
+        #expect(try onlyValue(makeSamples(walkingSpeed: 1.2), .walkingSpeed, metersPerSecond) == 1.2)
+        #expect(try onlyValue(makeSamples(distance: 70), .distanceWalkingRunning, .meter()) == 70)
+    }
+
+    @Test func percentagesAbove100AreLeftOut() {
+        #expect(makeSamples(asymmetryPercent: 101, doubleSupportPercent: 101).isEmpty)
+        #expect(makeSamples(asymmetryPercent: 100).count == 1)
+    }
+
+    @Test func missingAndZeroValuesAreLeftOut() {
+        #expect(makeSamples().isEmpty)
+        #expect(makeSamples(walkingSpeed: 0, strideLengthM: 0, asymmetryPercent: 0, distance: 0).isEmpty)
+    }
+
+    @Test func samplesCarryTheSessionTimesAndUnitsVersion() throws {
+        let sample = try #require(makeSamples(steps: 100).first)
+        #expect(sample.startDate == start)
+        #expect(sample.endDate == end)
+        #expect(sample.metadata?[DefaultHealthKitService.gaitUnitsVersionKey] as? Int == 2)
     }
 }
 
