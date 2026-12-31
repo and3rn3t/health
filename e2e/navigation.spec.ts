@@ -47,14 +47,14 @@ test.describe('Tab Navigation', () => {
     expect(errors).toHaveLength(0);
   });
 
-  test('clicking Fall Risk tab renders fall detection', async () => {
+  test('clicking Fall Risk tab says that falls are not monitored', async () => {
     const errors = app.collectErrors();
     await app.navigateTo('fall-risk');
 
     await app.expectActiveTab('Fall Risk');
     await expect(
       app.page.getByRole('heading', {
-        name: /Fall Risk Analysis|Fall Detection/i,
+        name: /not watching for falls/i,
       })
     ).toBeVisible();
     expect(errors).toHaveLength(0);

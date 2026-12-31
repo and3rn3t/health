@@ -19,7 +19,6 @@ export interface NotificationSettings {
 export interface PrivacySecuritySettings {
   dataSharing: boolean; // share anonymized data
   analyticsTracking: boolean; // allow product analytics (first-party)
-  twoFactorEnabled?: boolean;
 }
 
 export type SyncFrequency = 'realtime' | 'hourly' | 'daily';
@@ -65,7 +64,6 @@ export const DEFAULT_SETTINGS: AllSettings = {
   privacy: {
     dataSharing: false,
     analyticsTracking: true,
-    twoFactorEnabled: undefined,
   },
   dataSync: {
     autoSync: true,

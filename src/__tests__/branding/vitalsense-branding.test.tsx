@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@tanstack/react-router', () => ({
-  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => string }) =>
-    select({ location: { pathname: '/' } }),
+  useRouterState: ({
+    select,
+  }: {
+    select: (s: { location: { pathname: string } }) => string;
+  }) => select({ location: { pathname: '/' } }),
   Link: ({
     children,
     to,
@@ -86,7 +89,7 @@ describe('VitalSense Branding Compliance', () => {
     });
 
     it('should export the correct tagline', () => {
-      expect(APP_TAGLINE).toBe('Apple Health Insights & Fall Risk Monitor');
+      expect(APP_TAGLINE).toBe('Apple Health Insights & Walking Analysis');
     });
 
     it('should export the correct author', () => {

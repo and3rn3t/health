@@ -5,6 +5,7 @@ import {
   broadcastUserLiveEvent,
   getAnalyticsDataset,
   getAuthSub,
+  isDevelopment,
   log,
   pushVersionMismatch,
   rateLimitDO,
@@ -50,8 +51,7 @@ route.post('/api/_perf_ingest', async (c) => {
     const record = {
       v: typeof rumVersion === 'number' ? rumVersion : 1,
       ts: Date.now(),
-      appVersion:
-        typeof appVersionRaw === 'string' ? appVersionRaw : 'unknown',
+      appVersion: typeof appVersionRaw === 'string' ? appVersionRaw : 'unknown',
       metrics: clean,
       env: c.env.ENVIRONMENT || 'dev',
     };
@@ -107,11 +107,17 @@ route.post('/api/lidar/ingest', async (c) => {
       const ds = c.env.PERFORMANCE_ANALYTICS || getAnalyticsDataset(c.env);
       if (ds) {
         const m = last.metrics;
-        const ingestInterval =
-          frames.length > 1 ? last.ts - frames[0]!.ts : -1;
+        const ingestInterval = frames.length > 1 ? last.ts - frames[0]!.ts : -1;
         ds.writeDataPoint({
           blobs: [c.env.ENVIRONMENT || 'dev', 'lidar_ingest'],
-          doubles: [-1, -1, -1, -1, ingestInterval >= 0 ? ingestInterval : -1, m.obstacle_distance_min ?? -1],
+          doubles: [
+            -1,
+            -1,
+            -1,
+            -1,
+            ingestInterval >= 0 ? ingestInterval : -1,
+            m.obstacle_distance_min ?? -1,
+          ],
         });
       }
     } catch {
@@ -142,7 +148,7 @@ route.post('/api/client-analytics/version-mismatch', async (c) => {
       sample: body.sample,
       seq: body.seq,
     };
-    if (c.env.ENVIRONMENT !== 'production') {
+    if (isDevelopment(c.env)) {
       pushVersionMismatch(rec);
     }
     try {
@@ -173,7 +179,7 @@ route.post('/api/client-analytics/version-mismatch', async (c) => {
 
 // Debug: recent mismatch events (non-production)
 route.get('/api/_debug/version-mismatch-events', (c) => {
-  if (c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     return c.json({ error: 'not_available' }, 404);
   }
   return c.json({

@@ -5,6 +5,7 @@ import {
 } from '@/lib/fallRiskConfig';
 import { GAIT_ANALYTICS_VERSION, gaitConfig } from '@/lib/gaitConfig';
 import { API_TIMING } from '@/lib/motion-tokens';
+import { isDevelopment } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -22,7 +23,7 @@ function cachedJson(c: Context<{ Bindings: Env }>, data: unknown) {
     return new Response(null, { status: 304 });
   }
   return c.json(data, 200, {
-    'ETag': CONFIG_ETAG,
+    ETag: CONFIG_ETAG,
     'Cache-Control': 'public, max-age=300, stale-while-revalidate=60',
   });
 }
@@ -77,14 +78,18 @@ route.get('/api/config/:type', async (c) => {
       const override = await kv.get(`config-override:${type}`);
       if (override) {
         const parsed = JSON.parse(override);
-        return c.json({
-          source: 'override',
-          type,
-          config: parsed,
-          overrideAt: new Date().toISOString(),
-        }, 200, {
-          'Cache-Control': 'public, max-age=60, stale-while-revalidate=30',
-        });
+        return c.json(
+          {
+            source: 'override',
+            type,
+            config: parsed,
+            overrideAt: new Date().toISOString(),
+          },
+          200,
+          {
+            'Cache-Control': 'public, max-age=60, stale-while-revalidate=30',
+          }
+        );
       }
     } catch {
       // Fall through to built-in config
@@ -110,8 +115,7 @@ route.get('/app-config.js', (c) => {
   const clientId = c.env.AUTH0_CLIENT_ID || '';
   const baseUrl = c.env.BASE_URL || new URL(c.req.url).origin;
   const redirectUri = `${baseUrl}/callback`;
-  const kvMode =
-    (c.env.ENVIRONMENT || 'unknown') === 'production' ? 'local' : 'network';
+  const kvMode = isDevelopment(c.env) ? 'network' : 'local';
   const js = `// Runtime app config (loaded before app bundle)
 window.__VITALSENSE_CONFIG__ = ${JSON.stringify({
     environment: c.env.ENVIRONMENT || 'unknown',
@@ -131,7 +135,7 @@ window.__VITALSENSE_CONFIG__ = ${JSON.stringify({
       c.env.WEBSOCKET_URL ||
       baseUrl.replace('https://', 'wss://').replace('http://', 'ws://') + '/ws',
     features: {
-      enableAuth: (c.env.ENVIRONMENT || 'development') === 'production',
+      enableAuth: !isDevelopment(c.env),
       enableWebSocket: true,
       enableOfflineMode: true,
       enableAnalytics: (c.env.ENVIRONMENT || 'development') === 'production',

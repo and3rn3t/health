@@ -742,84 +742,6 @@ function buildPaths(): Record<string, object> {
       },
     },
 
-    '/api/user/2fa/status': {
-      get: {
-        tags: ['Authentication'],
-        summary: 'Two-factor authentication status',
-        operationId: 'get2FAStatus',
-        security: bearerAuth,
-        responses: {
-          '200': {
-            description: '2FA status',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    enabled: { type: 'boolean' },
-                    updatedAt: { type: ['string', 'null'], format: 'date-time' },
-                  },
-                },
-              },
-            },
-          },
-          '401': { description: 'Unauthorized' },
-        },
-      },
-    },
-
-    '/api/user/2fa/enable': {
-      post: {
-        tags: ['Authentication'],
-        summary: 'Enable two-factor authentication',
-        operationId: 'enable2FA',
-        security: bearerAuth,
-        responses: {
-          '200': {
-            description: '2FA enabled',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    ok: { type: 'boolean' },
-                    enabled: { type: 'boolean', const: true },
-                  },
-                },
-              },
-            },
-          },
-          '401': { description: 'Unauthorized' },
-        },
-      },
-    },
-
-    '/api/user/2fa/disable': {
-      post: {
-        tags: ['Authentication'],
-        summary: 'Disable two-factor authentication',
-        operationId: 'disable2FA',
-        security: bearerAuth,
-        responses: {
-          '200': {
-            description: '2FA disabled',
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  properties: {
-                    ok: { type: 'boolean' },
-                    enabled: { type: 'boolean', const: false },
-                  },
-                },
-              },
-            },
-          },
-          '401': { description: 'Unauthorized' },
-        },
-      },
-    },
-
     '/api/user/export': {
       get: {
         tags: ['Authentication'],
@@ -839,13 +761,6 @@ function buildPaths(): Record<string, object> {
                     exportVersion: { type: 'integer' },
                     exportedAt: { type: 'string', format: 'date-time' },
                     userId: { type: 'string' },
-                    twoFactor: {
-                      type: 'object',
-                      properties: {
-                        enabled: { type: 'boolean' },
-                        updatedAt: { type: ['string', 'null'] },
-                      },
-                    },
                   },
                 },
               },
@@ -978,7 +893,10 @@ function buildPaths(): Record<string, object> {
                     correlationId: { type: 'string', format: 'uuid' },
                   },
                 },
-                example: { ok: true, correlationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' },
+                example: {
+                  ok: true,
+                  correlationId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+                },
               },
             },
           },
@@ -1036,14 +954,39 @@ function buildPaths(): Record<string, object> {
                 properties: {
                   metrics: {
                     type: 'object',
-                    description: 'RUM metrics — only valid keys are: lcp, ttfb, hydration, wsConnect, cls, inp',
+                    description:
+                      'RUM metrics — only valid keys are: lcp, ttfb, hydration, wsConnect, cls, inp',
                     properties: {
-                      lcp: { type: 'number', minimum: 0, description: 'Largest Contentful Paint (ms)' },
-                      ttfb: { type: 'number', minimum: 0, description: 'Time to First Byte (ms)' },
-                      hydration: { type: 'number', minimum: 0, description: 'React hydration time (ms)' },
-                      wsConnect: { type: 'number', minimum: 0, description: 'WebSocket connect time (ms)' },
-                      cls: { type: 'number', minimum: 0, description: 'Cumulative Layout Shift' },
-                      inp: { type: 'number', minimum: 0, description: 'Interaction to Next Paint (ms)' },
+                      lcp: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'Largest Contentful Paint (ms)',
+                      },
+                      ttfb: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'Time to First Byte (ms)',
+                      },
+                      hydration: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'React hydration time (ms)',
+                      },
+                      wsConnect: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'WebSocket connect time (ms)',
+                      },
+                      cls: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'Cumulative Layout Shift',
+                      },
+                      inp: {
+                        type: 'number',
+                        minimum: 0,
+                        description: 'Interaction to Next Paint (ms)',
+                      },
                     },
                   },
                   v: { type: 'integer', description: 'RUM protocol version' },
@@ -1168,7 +1111,7 @@ function buildSpec(baseUrl: string): object {
       },
       {
         name: 'Authentication',
-        description: '2FA management, user export, device JWT issuance.',
+        description: 'User export, device JWT issuance.',
       },
       {
         name: 'WebSocket',

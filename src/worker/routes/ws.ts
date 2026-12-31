@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { GAIT_ANALYTICS_VERSION } from '@/lib/gaitConfig';
 import { FALL_RISK_ANALYTICS_VERSION } from '@/lib/fallRiskConfig';
-import { getVerifiedAuthSub, log } from '../helpers';
+import { getVerifiedAuthSub, isDevelopment, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -32,8 +32,8 @@ route.get('/ws', async (c) => {
         fallRisk: FALL_RISK_ANALYTICS_VERSION,
       },
       timestamp: new Date().toISOString(),
-      // Debug info – only in non-production
-      ...(c.env.ENVIRONMENT && c.env.ENVIRONMENT !== 'production'
+      // Debug info – only on a developer's own computer
+      ...(isDevelopment(c.env)
         ? {
             debug: {
               hasWebSocketBinding: !!c.env.HEALTH_WEBSOCKET,
@@ -57,13 +57,13 @@ route.get('/ws', async (c) => {
   }
 
   try {
-    // Authenticate: require a verified sub in production, fall back to IP for non-prod
+    // Authenticate: require a verified sub, except on a developer's own computer
     const sub = await getVerifiedAuthSub(c);
-    const isProduction = c.env.ENVIRONMENT === 'production';
-    if (isProduction && !sub) {
+    if (!sub && !isDevelopment(c.env)) {
       return c.text('Unauthorized – provide a valid Bearer token', 401);
     }
-    const identity = sub || `dev-${c.req.header('CF-Connecting-IP') || 'local'}`;
+    const identity =
+      sub || `dev-${c.req.header('CF-Connecting-IP') || 'local'}`;
 
     log.info('Creating Durable Object instance');
     const id = c.env.HEALTH_WEBSOCKET.idFromName(identity);

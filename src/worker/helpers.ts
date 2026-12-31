@@ -148,8 +148,17 @@ export function getAuthSub(c: Context<{ Bindings: Env }>): string | null {
 const verifiedSubCache = new WeakMap<Request, string | null>();
 
 /**
+ * Whether this is the copy on a developer's own computer, the only one that works without a
+ * sign-in. Every other name counts as public, and so does a missing one: a Worker that lost its
+ * settings must refuse people, not let everybody in.
+ */
+export function isDevelopment(env: Pick<Env, 'ENVIRONMENT'>): boolean {
+  return env.ENVIRONMENT === 'development';
+}
+
+/**
  * Return the `sub` claim only after cryptographic JWT verification.
- * Falls back to unverified decode in non-production environments.
+ * On a developer's own computer the token is read without that.
  */
 export async function getVerifiedAuthSub(
   c: Context<{ Bindings: Env }>
@@ -164,8 +173,7 @@ export async function getVerifiedAuthSub(
     return null;
   }
 
-  // Non-production: allow unverified decode for local dev/testing
-  if (c.env.ENVIRONMENT !== 'production') {
+  if (isDevelopment(c.env)) {
     const sub = getAuthSub(c);
     verifiedSubCache.set(c.req.raw, sub);
     return sub;
@@ -201,10 +209,8 @@ export async function getVerifiedAuthSub(
 export async function requireAuth(
   c: Context<{ Bindings: Env }>
 ): Promise<boolean> {
-  if (!c.env) return true;
-
-  // Skip auth only in non-production environments
-  if (c.env.ENVIRONMENT !== 'production') return true;
+  if (!c.env) return false;
+  if (isDevelopment(c.env)) return true;
 
   const auth = c.req.header('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';

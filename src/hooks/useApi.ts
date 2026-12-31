@@ -16,8 +16,6 @@ import {
   type ApiError,
   type DeviceAuthRequest,
   type DeviceAuthResponse,
-  type TwoFactorStatusResponse,
-  type TwoFactorToggleResponse,
   type WsUrlResponse,
   getApiClient,
 } from '@/lib/api-client';
@@ -27,7 +25,6 @@ import {
 // ---------------------------------------------------------------------------
 
 export const apiKeys = {
-  twoFactor: ['user', '2fa'] as const,
   wsUrl: ['ws', 'url'] as const,
   healthData: ['health', 'data'] as const,
   gaitConfig: ['config', 'gait'] as const,
@@ -51,15 +48,6 @@ export const staleTimes = {
 // Queries
 // ---------------------------------------------------------------------------
 
-/** GET /api/user/2fa/status */
-export function use2FAStatus(): UseQueryResult<TwoFactorStatusResponse, ApiError> {
-  return useQuery({
-    queryKey: apiKeys.twoFactor,
-    queryFn: () => getApiClient().get2FAStatus(),
-    staleTime: staleTimes.settings,
-  });
-}
-
 /** GET /api/ws-url */
 export function useWsUrl(): UseQueryResult<WsUrlResponse, ApiError> {
   return useQuery({
@@ -75,7 +63,7 @@ export function useWsUrl(): UseQueryResult<WsUrlResponse, ApiError> {
 
 /** POST /api/device/auth */
 export function useDeviceAuth(
-  options?: UseMutationOptions<DeviceAuthResponse, ApiError, DeviceAuthRequest>,
+  options?: UseMutationOptions<DeviceAuthResponse, ApiError, DeviceAuthRequest>
 ): UseMutationResult<DeviceAuthResponse, ApiError, DeviceAuthRequest> {
   return useMutation({
     mutationFn: (body: DeviceAuthRequest) => getApiClient().deviceAuth(body),
@@ -83,29 +71,9 @@ export function useDeviceAuth(
   });
 }
 
-/** POST /api/user/2fa/enable */
-export function useEnable2FA(
-  options?: UseMutationOptions<TwoFactorToggleResponse, ApiError, void>,
-): UseMutationResult<TwoFactorToggleResponse, ApiError, void> {
-  return useMutation({
-    mutationFn: () => getApiClient().enable2FA(),
-    ...options,
-  });
-}
-
-/** POST /api/user/2fa/disable */
-export function useDisable2FA(
-  options?: UseMutationOptions<TwoFactorToggleResponse, ApiError, void>,
-): UseMutationResult<TwoFactorToggleResponse, ApiError, void> {
-  return useMutation({
-    mutationFn: () => getApiClient().disable2FA(),
-    ...options,
-  });
-}
-
 /** GET /api/user/export (returns blob) */
 export function useExportUserData(
-  options?: UseMutationOptions<Response, ApiError, void>,
+  options?: UseMutationOptions<Response, ApiError, void>
 ): UseMutationResult<Response, ApiError, void> {
   return useMutation({
     mutationFn: () => getApiClient().exportUserData(),

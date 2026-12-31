@@ -93,9 +93,9 @@ describe('initialize', () => {
   });
 
   it('handles service worker registration failure', async () => {
-    (navigator.serviceWorker.register as ReturnType<typeof vi.fn>).mockRejectedValue(
-      new Error('Registration failed')
-    );
+    (
+      navigator.serviceWorker.register as ReturnType<typeof vi.fn>
+    ).mockRejectedValue(new Error('Registration failed'));
     const mgr = createManager();
     // Should not throw
     await expect(mgr.initialize()).resolves.toBeUndefined();
@@ -106,7 +106,7 @@ describe('initialize', () => {
     await mgr.initialize();
     expect(mockSwRegistration.addEventListener).toHaveBeenCalledWith(
       'updatefound',
-      expect.any(Function),
+      expect.any(Function)
     );
   });
 });
@@ -224,7 +224,7 @@ describe('subscribeToPush', () => {
     const sub = await mgr.subscribeToPush();
     expect(sub).toBe(fakeSub);
     expect(mockPushManager.subscribe).toHaveBeenCalledWith(
-      expect.objectContaining({ userVisibleOnly: true }),
+      expect.objectContaining({ userVisibleOnly: true })
     );
   });
 
@@ -283,6 +283,6 @@ describe('getAppInfo', () => {
     const info = mgr.getAppInfo();
     expect(info.name).toBe('VitalSense');
     expect(info.description).toContain('Apple Health');
-    expect(info.description).toContain('Fall Risk');
+    expect(info.description).toContain('Walking Analysis');
   });
 });

@@ -8,6 +8,7 @@ import {
 import { purgeOldHealthData, type KVNamespaceLite } from '@/lib/retention';
 import {
   deriveRateLimitKey,
+  isDevelopment,
   VERSION_MISMATCH_BUFFER_SIZE,
   versionMismatchBuffer,
   writeAnalyticsPoint,
@@ -21,8 +22,7 @@ const route = new Hono<{ Bindings: Env }>();
 // ---------------------------------------------------------------------------
 
 route.get('/api/_selftest', async (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not_available' }, 404);
+  if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
   const results: Record<string, unknown> = {};
   try {
     const encKeyB64 = c.env.ENC_KEY;
@@ -62,7 +62,7 @@ route.get('/api/_selftest', async (c) => {
 
 // Dev-only: intentional error endpoint to test error handling and analytics sampling
 route.get('/api/_error', (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     return c.json({ error: 'not_available' }, 404);
   }
   throw new Error('intentional_test_error');
@@ -70,7 +70,7 @@ route.get('/api/_error', (c) => {
 
 // Dev-only: analytics ping endpoint to verify Analytics Engine writes
 route.get('/api/_analytics_ping', async (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     return c.json({ error: 'not_available' }, 404);
   }
   const env = c.env.ENVIRONMENT || 'development';
@@ -94,7 +94,7 @@ route.get('/api/_analytics_ping', async (c) => {
 
 // Dev-only: diagnostics snapshot for UI (bindings, env, sampling)
 route.get('/api/_diagnostics', (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     return c.json({ error: 'not_available' }, 404);
   }
   const env = c.env.ENVIRONMENT || 'development';
@@ -154,15 +154,13 @@ route.get('/api/_diagnostics', (c) => {
 
 // Dev-only: lightweight ping for latency measurement
 route.get('/api/_diagnostics/ping', (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not_available' }, 404);
+  if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
   return c.json({ ok: true, ts: Date.now() });
 });
 
 // Dev-only: rate limit remaining probe (does not consume)
 route.get('/api/_ratelimit', async (c) => {
-  if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not_available' }, 404);
+  if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
   const key =
     new URL(c.req.url).searchParams.get('key') || (await deriveRateLimitKey(c));
   try {
@@ -184,8 +182,7 @@ route.get('/api/_ratelimit', async (c) => {
 
 // Dev-only: simple audit viewer (lists recent events from R2)
 route.get('/api/_audit', async (c) => {
-  if (c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not_available' }, 404);
+  if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
   if (!c.env.HEALTH_STORAGE) return c.json({ error: 'no_storage' }, 500);
   const url = new URL(c.req.url);
   const limit = Math.max(
@@ -229,8 +226,7 @@ route.get('/api/_audit', async (c) => {
 
 // Dev-only purge trigger
 route.post('/api/_purge', async (c) => {
-  if (c.env.ENVIRONMENT === 'production')
-    return c.json({ error: 'not_available' }, 404);
+  if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
   const url = new URL(c.req.url);
   const limit = Math.max(
     1,
