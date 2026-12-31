@@ -6,38 +6,23 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HealthDataProcessor } from '@/lib/enhancedHealthProcessor';
 import { purgeOldHealthData } from '@/lib/retention';
 import { buildWorkerEnv } from '@/test/factories';
+import {
+  base64url,
+  createTestSignIn,
+  ISSUER,
+  SIGN_IN_ENV,
+  type TestSignIn,
+} from '@/test/signed-tokens';
 import app from '@/worker';
 
-const ISSUER = 'https://sign-in.test/';
 const ANNA = 'auth0|anna';
 const BEN = 'auth0|ben';
 
-let keys: CryptoKeyPair;
+let signIn: TestSignIn;
 let store: Map<string, string>;
 let limited: string[];
 
-const base64url = (data: string | ArrayBuffer): string => {
-  const bytes =
-    typeof data === 'string'
-      ? new TextEncoder().encode(data)
-      : new Uint8Array(data);
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-};
-
-async function tokenFor(sub: string): Promise<string> {
-  const head = base64url(JSON.stringify({ alg: 'RS256', kid: 'test' }));
-  const exp = Math.floor(Date.now() / 1000) + 600;
-  const claims = base64url(JSON.stringify({ sub, iss: ISSUER, exp }));
-  const signature = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
-    keys.privateKey,
-    new TextEncoder().encode(`${head}.${claims}`)
-  );
-  return `${head}.${claims}.${base64url(signature)}`;
-}
+const tokenFor = (sub: string): Promise<string> => signIn.tokenFor(sub);
 
 /** Looks like a token for this user, but nobody signed it. */
 const forgedTokenFor = (sub: string): string =>
@@ -55,8 +40,7 @@ const env = (
   buildWorkerEnv({
     ENVIRONMENT: 'production',
     LOG_SAMPLE_RATE: '0',
-    API_ISS: ISSUER,
-    API_JWKS_URL: 'https://sign-in.test/jwks.json',
+    ...SIGN_IN_ENV,
     HEALTH_KV: {
       put: async (key: string, value: string) => void store.set(key, value),
       get: async (key: string) => store.get(key) ?? null,
@@ -129,25 +113,13 @@ const recordsOf = async (user: string, query = ''): Promise<Listed['data']> => {
 };
 
 beforeAll(async () => {
-  keys = await crypto.subtle.generateKey(
-    {
-      name: 'RSASSA-PKCS1-v1_5',
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: 'SHA-256',
-    },
-    true,
-    ['sign', 'verify']
-  );
+  signIn = await createTestSignIn();
 });
 
-beforeEach(async () => {
+beforeEach(() => {
   store = new Map();
   limited = [];
-  const jwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
-  vi.stubGlobal('fetch', async () =>
-    Response.json({ keys: [{ ...jwk, kid: 'test' }] })
-  );
+  vi.stubGlobal('fetch', signIn.fetchKeys);
 });
 
 describe('health records per user', () => {
