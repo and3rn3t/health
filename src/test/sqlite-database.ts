@@ -6,7 +6,7 @@ type Value = string | number | null;
 
 export const migrationStatements = (): string[] =>
   globSync('cloudflare/migrations/*.sql')
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .map((file) => readFileSync(file, 'utf8'));
 
 export interface TestDatabase extends Database {

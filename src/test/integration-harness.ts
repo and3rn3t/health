@@ -52,7 +52,9 @@ export async function migrateMiniflare(mf: Miniflare): Promise<void> {
   const db = await mf.getD1Database('HEALTH_DB');
   const statements = migrationStatements()
     .join('\n')
-    .replaceAll(/--.*$/gm, '')
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n')
     .split(';')
     .map((sql) => sql.trim())
     .filter(Boolean);
