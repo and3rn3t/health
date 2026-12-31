@@ -3,7 +3,7 @@ import { z } from 'zod/v3';
 import { APP_NAME, APP_URL, BRAND_COLORS } from '@/lib/branding';
 import { signJwtHS256 } from '@/lib/security';
 import { SPA_SHELL_URL } from '../assets';
-import { getVerifiedAuthSub, log } from '../helpers';
+import { getVerifiedAuthSub, isDevelopment, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -111,8 +111,8 @@ route.post('/api/device/auth', async (c) => {
     return c.json({ error: 'invalid_json' }, 400);
   }
 
-  // In production, the caller must be authenticated and can only mint tokens for themselves
-  if (c.env.ENVIRONMENT === 'production') {
+  // The caller must be authenticated and can only mint tokens for themselves
+  if (!isDevelopment(c.env)) {
     const callerSub = await getVerifiedAuthSub(c);
     if (!callerSub || callerSub !== parsed.userId) {
       return c.json({ error: 'forbidden' }, 403);
@@ -348,7 +348,7 @@ route.get('/login', async (c) => {
 // ---------------------------------------------------------------------------
 
 route.get('/api/auth0/health', async (c) => {
-  if (c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     const sub = await getVerifiedAuthSub(c);
     if (!sub) return c.json({ error: 'unauthorized' }, 401);
   }
@@ -392,7 +392,7 @@ route.get('/api/auth0/health', async (c) => {
 
 // Auth0 health (auth-gated in production)
 route.get('/auth0/health', async (c) => {
-  if (c.env.ENVIRONMENT === 'production') {
+  if (!isDevelopment(c.env)) {
     const sub = await getVerifiedAuthSub(c);
     if (!sub) return c.json({ error: 'unauthorized' }, 401);
   }

@@ -15,7 +15,7 @@ import {
   type ProcessedHealthData,
 } from '@/schemas/health';
 import { recordPrefix } from '../healthRecords';
-import { getVerifiedAuthSub, log } from '../helpers';
+import { getVerifiedAuthSub, isDevelopment, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -239,9 +239,8 @@ route.get('/api/health-data/analytics/:userId', async (c) => {
     return c.json({ error: 'user_id_required' }, 400);
   }
 
-  // Demo bypass only in non-production
-  const isProduction = c.env.ENVIRONMENT === 'production';
-  if (!isProduction) {
+  // Demo bypass only on a developer's own computer
+  if (isDevelopment(c.env)) {
     const referer = c.req.header('Referer') || '';
     const isDemoRequest =
       referer.includes('/demo') || c.req.header('X-Demo-Mode') === 'true';
