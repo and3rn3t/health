@@ -231,8 +231,8 @@ final class SensorOnlyCaptureViewModel {
                     try await hkService.saveSession(
                         steps: steps,
                         walkingSpeed: walkSpeed,
-                        strideLength: stride,
-                        asymmetry: nil,
+                        strideLengthM: stride,
+                        asymmetryPercent: nil,
                         doubleSupportPercent: nil,
                         distance: dist,
                         start: start,

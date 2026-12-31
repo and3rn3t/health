@@ -51,13 +51,16 @@ protocol HealthKitService {
     func requestAuthorization() async throws
 
     /// Write session metrics to HealthKit.
+    ///
+    /// Pass values in the units that `GaitSession` stores. The service converts them to the
+    /// units HealthKit expects, so callers must not convert first.
     func saveSession(
         steps: Int,
-        walkingSpeed: Double?,    // m/s
-        strideLength: Double?,    // m
-        asymmetry: Double?,       // 0–1 (percentage / 100)
+        walkingSpeed: Double?,         // m/s
+        strideLengthM: Double?,        // meters, one stride = two steps
+        asymmetryPercent: Double?,     // 0–100
         doubleSupportPercent: Double?, // 0–100
-        distance: Double?,        // meters
+        distance: Double?,             // meters
         start: Date,
         end: Date
     ) async throws
@@ -147,8 +150,8 @@ final class DefaultHealthKitService: HealthKitService {
     func saveSession(
         steps: Int,
         walkingSpeed: Double?,
-        strideLength: Double?,
-        asymmetry: Double?,
+        strideLengthM: Double?,
+        asymmetryPercent: Double?,
         doubleSupportPercent: Double?,
         distance: Double?,
         start: Date,
@@ -157,43 +160,70 @@ final class DefaultHealthKitService: HealthKitService {
         let hkToken = PerformanceMonitor.begin(.healthKitSave)
         defer { PerformanceMonitor.end(hkToken) }
 
-        var samples: [HKQuantitySample] = []
-
-        if steps > 0 {
-            let qty = HKQuantity(unit: .count(), doubleValue: Double(steps))
-            samples.append(HKQuantitySample(type: .init(.stepCount), quantity: qty, start: start, end: end))
-        }
-
-        if let speed = walkingSpeed, speed > 0 {
-            let qty = HKQuantity(unit: HKUnit.meter().unitDivided(by: .second()), doubleValue: speed)
-            samples.append(HKQuantitySample(type: .init(.walkingSpeed), quantity: qty, start: start, end: end))
-        }
-
-        if let stride = strideLength, stride > 0 {
-            let qty = HKQuantity(unit: .meter(), doubleValue: stride)
-            samples.append(HKQuantitySample(type: .init(.walkingStepLength), quantity: qty, start: start, end: end))
-        }
-
-        if let dist = distance, dist > 0 {
-            let qty = HKQuantity(unit: .meter(), doubleValue: dist)
-            samples.append(HKQuantitySample(type: .init(.distanceWalkingRunning), quantity: qty, start: start, end: end))
-        }
-
-        if let asym = asymmetry, asym > 0 {
-            let qty = HKQuantity(unit: .percent(), doubleValue: asym * 100)
-            samples.append(HKQuantitySample(type: .init(.walkingAsymmetryPercentage), quantity: qty, start: start, end: end))
-        }
-
-        if let dsp = doubleSupportPercent, dsp > 0 {
-            let qty = HKQuantity(unit: .percent(), doubleValue: dsp)
-            samples.append(HKQuantitySample(type: .init(.walkingDoubleSupportPercentage), quantity: qty, start: start, end: end))
-        }
-
+        let samples = Self.makeSessionSamples(
+            steps: steps,
+            walkingSpeed: walkingSpeed,
+            strideLengthM: strideLengthM,
+            asymmetryPercent: asymmetryPercent,
+            doubleSupportPercent: doubleSupportPercent,
+            distance: distance,
+            start: start,
+            end: end
+        )
         guard !samples.isEmpty else { return }
 
         // Retry with exponential backoff on transient failures
         try await saveWithRetry(samples)
         AppLogger.healthKit.info("Saved \(samples.count) HealthKit sample(s)")
+    }
+
+    /// Metadata key that marks samples written with the corrected units (version 2).
+    /// Samples from this app without it may hold a stride saved as a step length, or an
+    /// asymmetry 100 times too high. The step length value alone can't show which it is.
+    nonisolated static let gaitUnitsVersionKey = "GaitUnitsVersion"
+    nonisolated static let gaitUnitsVersion = 2
+
+    /// Builds the samples for one session, without saving them. Kept separate from the
+    /// save so that tests can check each value and unit without a HealthKit store.
+    nonisolated static func makeSessionSamples(
+        steps: Int,
+        walkingSpeed: Double?,
+        strideLengthM: Double?,
+        asymmetryPercent: Double?,
+        doubleSupportPercent: Double?,
+        distance: Double?,
+        start: Date,
+        end: Date
+    ) -> [HKQuantitySample] {
+        var samples: [HKQuantitySample] = []
+
+        func add(_ identifier: HKQuantityTypeIdentifier, _ unit: HKUnit, _ value: Double?) {
+            guard let value, value > 0 else { return }
+            samples.append(HKQuantitySample(
+                type: HKQuantityType(identifier),
+                quantity: HKQuantity(unit: unit, doubleValue: value),
+                start: start,
+                end: end,
+                metadata: [gaitUnitsVersionKey: gaitUnitsVersion]
+            ))
+        }
+
+        add(.stepCount, .count(), Double(steps))
+        add(.walkingSpeed, HKUnit.meter().unitDivided(by: .second()), walkingSpeed)
+        // HealthKit stores the length of one step; the app measures a stride, which is two.
+        add(.walkingStepLength, .meter(), strideLengthM.map { $0 / 2 })
+        add(.distanceWalkingRunning, .meter(), distance)
+        add(.walkingAsymmetryPercentage, .percent(), healthKitFraction(fromPercent: asymmetryPercent))
+        add(.walkingDoubleSupportPercentage, .percent(), healthKitFraction(fromPercent: doubleSupportPercent))
+
+        return samples
+    }
+
+    /// `HKUnit.percent()` measures from 0.0 to 1.0, so 5% is 0.05. A value above 100% can't
+    /// be right, so it returns nil and that sample is left out.
+    nonisolated private static func healthKitFraction(fromPercent percent: Double?) -> Double? {
+        guard let percent, percent <= 100 else { return nil }
+        return percent / 100
     }
 
     // MARK: Read

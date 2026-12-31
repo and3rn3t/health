@@ -362,7 +362,7 @@ final class CaptureViewModel {
             let steps = session.totalSteps ?? 0
             let speed = session.averageWalkingSpeedMPS
             let stride = session.averageStrideLengthM
-            let asymmetry = session.gaitAsymmetryPercent.map { $0 / 100.0 }
+            let asymmetry = session.gaitAsymmetryPercent
             let dsp = session.averageDoubleSupportPercent
             let distance = session.totalDistanceM   // Now tracked from sensors
             let start = session.date.addingTimeInterval(-session.duration)
@@ -372,8 +372,8 @@ final class CaptureViewModel {
                     try await hkService.saveSession(
                         steps: steps,
                         walkingSpeed: speed,
-                        strideLength: stride,
-                        asymmetry: asymmetry,
+                        strideLengthM: stride,
+                        asymmetryPercent: asymmetry,
                         doubleSupportPercent: dsp,
                         distance: distance,
                         start: start,
