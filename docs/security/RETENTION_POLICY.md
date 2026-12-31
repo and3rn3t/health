@@ -13,9 +13,9 @@ Summary (by type)
 
 Implementation
 
-- The Worker uses `getTtlSecondsForType(type, ENVIRONMENT)` to set `expirationTtl` on KV writes.
+- The Worker uses `getTtlSecondsForType(type, ENVIRONMENT)` to set when a record expires (`expires_at` in the D1 database). Expired records are never shown, and a nightly job deletes them.
 - Non-production TTLs are capped at 2 days for safety.
-- For long-lived storage (beyond KV TTL), use R2 with server-side and app-level encryption, and document retention windows per object class.
+- For long-lived storage (beyond these times), use R2 with server-side and app-level encryption, and document retention windows per object class.
 
 Review cadence
 

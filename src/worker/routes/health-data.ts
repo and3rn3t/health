@@ -13,4 +13,3 @@ export { liveRoutes } from './health-data-live';
 export { batchRoutes } from './health-data-batch';
 export { analyticsRoutes } from './health-data-analytics';
 export { kvRoutes } from './health-data-kv';
-export { getHistoricalData, parseKVData } from './health-data-analytics';

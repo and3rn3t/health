@@ -6,10 +6,11 @@
  * platform symbols that cloudflare.config.ts / tests expect.
  */
 import { Hono } from 'hono';
-import { purgeOldHealthData, type KVNamespaceLite } from '@/lib/retention';
 import { SimpleHealthWebSocket } from '@/SimpleHealthWebSocket';
 
+import { deleteExpiredRecords } from './worker/records';
 import type { Env } from './worker/types';
+import { log } from './worker/helpers';
 import { registerMiddleware } from './worker/middleware';
 
 // Route sub-apps
@@ -32,7 +33,6 @@ import { captureException } from './worker/sentry';
 // ---------------------------------------------------------------------------
 
 export const app = new Hono<{ Bindings: Env }>();
-export default app;
 
 // Config routes (incl. /app-config.js) MUST be registered before the static
 // asset middleware so they are not shadowed by the `ASSETS.fetch()` fallback.
@@ -125,18 +125,16 @@ app.get('*', async (c) => {
 });
 
 // ---------------------------------------------------------------------------
-// Scheduled purge entry (Cloudflare Cron Triggers)
+// Nightly clean-up (the schedule is in cloudflare.config.ts)
 // ---------------------------------------------------------------------------
 
-export async function scheduled(
-  _controller: { cron: string; scheduledTime: number },
-  env: Env,
-  ctx: { waitUntil: (p: Promise<unknown>) => void }
-) {
-  const kv = env.HEALTH_KV as unknown as KVNamespaceLite | undefined;
-  if (!kv) return;
-  ctx.waitUntil(purgeOldHealthData(env, kv));
+export async function scheduled(_event: unknown, env: Env): Promise<void> {
+  const deleted = await deleteExpiredRecords(env);
+  log.info('expired_records_deleted', { deleted });
 }
+
+// Cloudflare calls the handlers of the default export only
+export default Object.assign(app, { scheduled });
 
 // ---------------------------------------------------------------------------
 // Durable Object: RateLimiter (exported for its binding)

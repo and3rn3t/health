@@ -75,4 +75,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Default command runs worker in dev mode locally, binding to 0.0.0.0 for external access
 WORKDIR /app/cloudflare
-CMD ["./node_modules/.bin/cf", "dev", "--port", "8789", "--host", "0.0.0.0"]
+CMD ["sh", "-c", "./node_modules/.bin/cf d1 migrations apply 5594774f-930b-4451-bb5a-c7caa23b3917 --local --mode development && exec ./node_modules/.bin/cf dev --port 8789 --host 0.0.0.0"]

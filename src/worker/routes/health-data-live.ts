@@ -15,7 +15,6 @@ import {
   liveBalanceResultSchema,
   liveGaitSnapshotBatchSchema,
   liveGaitSnapshotSchema,
-  type LiveBalanceResult,
   type LiveGaitSnapshot,
   type LiveGaitSnapshotBatch,
 } from '@/schemas/health';
@@ -28,9 +27,19 @@ import {
   rateLimitDO,
   shouldSample,
 } from '../helpers';
-import type { BroadKV, Env } from '../types';
+import { listRecords, saveRecords, type NewRecord } from '../records';
+import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
+
+/** A snapshot is known by its time, so sending it again does not store it twice. */
+const gaitRecord = (snapshot: LiveGaitSnapshot): NewRecord => ({
+  id: snapshot.capturedAt,
+  type: 'gait_snapshot',
+  recordedAt: snapshot.capturedAt,
+  ttlSeconds: 3600,
+  value: snapshot,
+});
 
 // ---------------------------------------------------------------------------
 // Live gait snapshot ingestion
@@ -55,14 +64,10 @@ route.post('/api/live/gait', async (c) => {
       400
     );
   const data = { ...parsed.data, userId: sub };
-  const kv = c.env.HEALTH_KV;
-  if (kv) {
-    const key = `live:gait:${sub}:${data.capturedAt}`;
-    try {
-      await kv.put(key, JSON.stringify(data), { expirationTtl: 3600 });
-    } catch (e) {
-      log.warn('kv_put_live_gait_failed', { error: (e as Error).message });
-    }
+  try {
+    await saveRecords(c.env, sub, 'live_gait', [gaitRecord(data)]);
+  } catch (e) {
+    log.warn('store_live_gait_failed', { error: (e as Error).message });
   }
   if (shouldSample(c))
     log.info('live_gait_snapshot', {
@@ -102,20 +107,17 @@ route.post('/api/live/gait/batch', async (c) => {
       400
     );
   const batch: LiveGaitSnapshotBatch = parsed.data;
-  const kv = c.env.HEALTH_KV;
   let stored = 0;
-  if (kv) {
-    const results = await Promise.allSettled(
-      batch.snapshots.map((snap) => {
-        const key = `live:gait:${sub}:${snap.capturedAt}`;
-        return kv.put(key, JSON.stringify({ ...snap, userId: sub }), {
-          expirationTtl: 3600,
-        });
-      })
+  try {
+    await saveRecords(
+      c.env,
+      sub,
+      'live_gait',
+      batch.snapshots.map((snap) => gaitRecord({ ...snap, userId: sub }))
     );
-    stored = results.filter((r) => r.status === 'fulfilled').length;
-    const failed = results.filter((r) => r.status === 'rejected').length;
-    if (failed > 0) log.warn('kv_put_live_gait_batch_failed', { failed });
+    stored = c.env.HEALTH_DB ? batch.snapshots.length : 0;
+  } catch (e) {
+    log.warn('store_live_gait_batch_failed', { error: (e as Error).message });
   }
   const last = batch.snapshots[batch.snapshots.length - 1];
   try {
@@ -193,18 +195,18 @@ route.post('/api/live/balance/result', async (c) => {
       400
     );
   const data = { ...parsed.data, userId: sub };
-  const kv = c.env.HEALTH_KV;
-  if (kv) {
-    const key = `live:balance_result:${sub}:${data.capturedAt}`;
-    try {
-      await kv.put(key, JSON.stringify(data), {
-        expirationTtl: 7 * 24 * 3600,
-      });
-    } catch (e) {
-      log.warn('kv_put_balance_result_failed', {
-        error: (e as Error).message,
-      });
-    }
+  try {
+    await saveRecords(c.env, sub, 'live_balance', [
+      {
+        id: data.capturedAt,
+        type: 'balance_result',
+        recordedAt: data.capturedAt,
+        ttlSeconds: 7 * 24 * 3600,
+        value: data,
+      },
+    ]);
+  } catch (e) {
+    log.warn('store_balance_result_failed', { error: (e as Error).message });
   }
   if (shouldSample(c))
     log.info('balance_result', { capturedAt: data.capturedAt });
@@ -224,40 +226,25 @@ route.post('/api/live/balance/result', async (c) => {
 });
 
 // ---------------------------------------------------------------------------
-// KV helpers for fetching live data
+// Reading live data back
 // ---------------------------------------------------------------------------
 
-async function fetchGaitSnapshots(kv: BroadKV, sub: string, limit: number) {
-  if (!kv.list) return [] as LiveGaitSnapshot[];
-  const list = await kv.list({ prefix: `live:gait:${sub}:`, limit });
-  if (!kv.get) return [] as LiveGaitSnapshot[];
-  const results = await Promise.allSettled(
-    list.keys.map(async (k) => {
-      const raw = await kv.get!(k.name);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as LiveGaitSnapshot;
-      return parsed && typeof parsed.capturedAt === 'string' ? parsed : null;
-    })
-  );
-  return results
-    .filter(
-      (r): r is PromiseFulfilledResult<LiveGaitSnapshot | null> =>
-        r.status === 'fulfilled'
-    )
-    .map((r) => r.value)
-    .filter((v): v is LiveGaitSnapshot => v !== null);
+/** `limit` from the address: a whole number from 1 to `max`, or the usual one. */
+function limitFrom(url: string, usual: number, max: number): number {
+  const asked = Number(new URL(url).searchParams.get('limit') ?? usual);
+  return Number.isInteger(asked) && asked > 0 ? Math.min(asked, max) : usual;
 }
 
 route.get('/api/live/gait/recent', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const kv = c.env.HEALTH_KV as BroadKV | undefined;
-  if (!kv) return c.json({ error: 'kv_unavailable' }, 503);
-  const limit = Math.min(
-    200,
-    Number(new URL(c.req.url).searchParams.get('limit') || 50)
+  if (!c.env.HEALTH_DB) return c.json({ error: 'storage_unavailable' }, 503);
+  const page = await listRecords(c.env, sub, 'live_gait', {
+    limit: limitFrom(c.req.url, 50, 200),
+  });
+  const snapshots = page.values.filter(
+    (value): value is LiveGaitSnapshot => value !== null
   );
-  const snapshots = await fetchGaitSnapshots(kv, sub, limit);
   const summary = summarizeGaitSnapshots(snapshots);
   return c.json({
     ok: true,
@@ -270,44 +257,18 @@ route.get('/api/live/gait/recent', async (c) => {
   });
 });
 
-async function fetchBalanceResults(kv: BroadKV, sub: string, limit: number) {
-  if (!kv.list) return [] as LiveBalanceResult[];
-  const list = await kv.list({
-    prefix: `live:balance_result:${sub}:`,
-    limit,
-  });
-  if (!kv.get) return [] as LiveBalanceResult[];
-  const results = await Promise.allSettled(
-    list.keys.map(async (k) => {
-      const raw = await kv.get!(k.name);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as LiveBalanceResult;
-      return parsed && typeof parsed.capturedAt === 'string' ? parsed : null;
-    })
-  );
-  return results
-    .filter(
-      (r): r is PromiseFulfilledResult<LiveBalanceResult | null> =>
-        r.status === 'fulfilled'
-    )
-    .map((r) => r.value)
-    .filter((v): v is LiveBalanceResult => v !== null);
-}
-
 route.get('/api/live/balance/recent', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const kv = c.env.HEALTH_KV as BroadKV | undefined;
-  if (!kv) return c.json({ error: 'kv_unavailable' }, 503);
-  const limit = Math.min(
-    50,
-    Number(new URL(c.req.url).searchParams.get('limit') || 20)
-  );
-  const results = await fetchBalanceResults(kv, sub, limit);
-  const ordered = results
-    .slice()
-    .sort((a, b) => (b.capturedAt || '').localeCompare(a.capturedAt || ''));
-  return c.json({ ok: true, userId: sub, results: ordered });
+  if (!c.env.HEALTH_DB) return c.json({ error: 'storage_unavailable' }, 503);
+  const page = await listRecords(c.env, sub, 'live_balance', {
+    limit: limitFrom(c.req.url, 20, 50),
+  });
+  return c.json({
+    ok: true,
+    userId: sub,
+    results: page.values.filter((value) => value !== null),
+  });
 });
 
 export { route as liveRoutes };

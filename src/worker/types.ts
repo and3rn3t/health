@@ -1,11 +1,20 @@
-import type { KVNamespaceLite } from '@/lib/retention';
-
 /**
  * Cloudflare Workers runtime provides accept(); standard lib typing may not expose it.
  * Structural alias to avoid @cloudflare/workers-types dependency.
  */
 export interface CloudflareWebSocket extends WebSocket {
   accept(): void;
+}
+
+/** The parts of a D1 database the Worker uses. */
+export interface DatabaseStatement {
+  bind(...values: (string | number | null)[]): DatabaseStatement;
+  all<T>(): Promise<{ results: T[] }>;
+  run(): Promise<{ meta: { changes: number } }>;
+}
+
+export interface Database {
+  prepare(sql: string): DatabaseStatement;
 }
 
 export type Env = {
@@ -18,6 +27,7 @@ export type Env = {
   API_JWKS_URL?: string;
   DEVICE_JWT_SECRET?: string; // HS256 secret for device-issued tokens (dev/edge)
   SENTRY_DSN?: string; // Sentry error tracking DSN
+  HEALTH_DB?: Database; // health records, see records.ts
   HEALTH_KV?: {
     put: (
       key: string,
@@ -68,12 +78,4 @@ export type Env = {
   HEALTH_ANALYTICS?: AnalyticsEngineDataset;
   SECURITY_ANALYTICS?: AnalyticsEngineDataset;
   PERFORMANCE_ANALYTICS?: AnalyticsEngineDataset;
-};
-
-export type BroadKV = KVNamespaceLite & {
-  get?: (key: string) => Promise<string | null>;
-  list?: (opts: {
-    prefix?: string;
-    limit?: number;
-  }) => Promise<{ keys: { name: string }[] }>;
 };

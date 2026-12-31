@@ -1,4 +1,5 @@
 import { Miniflare } from 'miniflare';
+import { migrateMiniflare } from '@/test/integration-harness';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // Not signed: only production checks the signature
@@ -24,12 +25,14 @@ describe('Worker E2E (Miniflare)', () => {
         API_AUD: 'audience',
       },
       kvNamespaces: ['HEALTH_KV'],
+      d1Databases: ['HEALTH_DB'],
       r2Buckets: ['HEALTH_STORAGE'],
       // No ASSETS binding: worker will serve routes directly in tests
       durableObjects: {
         RATE_LIMITER: 'RateLimiter',
       },
     });
+    await migrateMiniflare(mf);
   });
 
   afterAll(async () => {

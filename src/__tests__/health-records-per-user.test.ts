@@ -4,7 +4,6 @@
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HealthDataProcessor } from '@/lib/enhancedHealthProcessor';
-import { purgeOldHealthData } from '@/lib/retention';
 import { buildWorkerEnv } from '@/test/factories';
 import {
   base64url,
@@ -13,13 +12,17 @@ import {
   SIGN_IN_ENV,
   type TestSignIn,
 } from '@/test/signed-tokens';
+import { createTestDatabase, type TestDatabase } from '@/test/sqlite-database';
+import type { ProcessedHealthData } from '@/schemas/health';
 import app from '@/worker';
+import { saveHealthData } from '@/worker/records';
+import type { Env } from '@/worker/types';
 
 const ANNA = 'auth0|anna';
 const BEN = 'auth0|ben';
 
 let signIn: TestSignIn;
-let store: Map<string, string>;
+let db: TestDatabase;
 let limited: string[];
 
 const tokenFor = (sub: string): Promise<string> => signIn.tokenFor(sub);
@@ -41,19 +44,7 @@ const env = (
     ENVIRONMENT: 'production',
     LOG_SAMPLE_RATE: '0',
     ...SIGN_IN_ENV,
-    HEALTH_KV: {
-      put: async (key: string, value: string) => void store.set(key, value),
-      get: async (key: string) => store.get(key) ?? null,
-      delete: async (key: string) => void store.delete(key),
-      list: async ({ prefix = '', limit = 1000 }) => ({
-        keys: [...store.keys()]
-          .filter((name) => name.startsWith(prefix))
-          .sort()
-          .slice(0, limit)
-          .map((name) => ({ name })),
-        list_complete: true,
-      }),
-    },
+    HEALTH_DB: db,
     RATE_LIMITER: {
       idFromName: (name: string) => name,
       get: (name: string) => ({
@@ -86,6 +77,15 @@ async function call(
   );
 }
 
+interface StoredRow {
+  user_id: string;
+  collection: string;
+  id: string;
+  payload: string;
+}
+
+const stored = (): StoredRow[] => db.rows('SELECT * FROM records');
+
 const now = (): string => new Date().toISOString();
 
 const processed = (userId: string, value = 60): Record<string, unknown> => ({
@@ -117,7 +117,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  store = new Map();
+  db = createTestDatabase();
   limited = [];
   vi.stubGlobal('fetch', signIn.fetchKeys);
 });
@@ -149,21 +149,22 @@ describe('health records per user', () => {
   );
 
   it.each([
-    ['/api/live/gait', 'live:gait', { speed: 1.2, stepFrequency: 110 }],
+    ['/api/live/gait', 'live_gait', { speed: 1.2, stepFrequency: 110 }],
     [
       '/api/live/balance/result',
-      'live:balance_result',
+      'live_balance',
       { overallScore: 80, componentScores: {} },
     ],
-  ])('%s keeps a reading with its sender', async (path, prefix, values) => {
+  ])('%s keeps a reading with its sender', async (path, collection, values) => {
     const reading = { ...values, userId: ANNA, capturedAt: now() };
     const res = await call(path, await tokenFor(BEN), reading);
 
     expect(res.status).toBe(200);
-    expect([...store.keys()]).toEqual([
-      `${prefix}:${BEN}:${reading.capturedAt}`,
+    await call(path, await tokenFor(BEN), reading);
+    expect(stored()).toMatchObject([
+      { user_id: BEN, collection, id: reading.capturedAt },
     ]);
-    expect([...store.values()].join()).not.toContain(ANNA);
+    expect(stored()[0]!.payload).not.toContain(ANNA);
   });
 
   it('refuses a missing or unsigned token', async () => {
@@ -173,7 +174,7 @@ describe('health records per user', () => {
         (await call('/api/health-data', token, processed(ANNA))).status
       ).toBe(401);
     }
-    expect(store.size).toBe(0);
+    expect(stored()).toHaveLength(0);
   });
 
   it('keeps every reading of a batch, also with the same type and time', async () => {
@@ -186,7 +187,9 @@ describe('health records per user', () => {
     vi.useRealTimers();
 
     expect(res.status).toBe(201);
-    expect(store.size).toBe(50);
+    expect(stored()).toHaveLength(50);
+    // The number of queries must not grow with the batch: Cloudflare limits them per request
+    expect(db.ran()).toBe(2);
   });
 });
 
@@ -228,7 +231,7 @@ describe('outside production', () => {
     const res = await call(path, null, body, { ENVIRONMENT: 'development' });
 
     expect(res.status).toBe(401);
-    expect(store.size).toBe(0);
+    expect(stored()).toHaveLength(0);
   });
 });
 
@@ -249,23 +252,140 @@ describe('request limits', () => {
   });
 });
 
-describe('clean-up', () => {
-  it('deletes old records and keeps recent ones', async () => {
-    const day = 24 * 60 * 60 * 1000;
-    const key = (daysAgo: number): string =>
-      `health:auth0%7Canna:heart_rate:${new Date(Date.now() - daysAgo * day).toISOString()}:id`;
-    const names = [key(40), key(1)];
-    const deleted: string[] = [];
+describe('with 200 stored readings', () => {
+  const minutesAgo = (minutes: number): string =>
+    new Date(Date.now() - minutes * 60_000).toISOString();
+  type Page = {
+    data: Array<{ value: number; type: string }>;
+    nextCursor?: string;
+    hasMore: boolean;
+  };
 
-    const result = await purgeOldHealthData(
-      { ENVIRONMENT: 'production' },
-      {
-        list: async () => ({ keys: names.map((name) => ({ name })) }),
-        delete: async (name) => void deleted.push(name),
-      }
+  /** Reading n is n minutes old. The odd ones are steps, and Ben has one that is newer. */
+  beforeEach(async () => {
+    await saveHealthData(
+      env() as Env,
+      ANNA,
+      Array.from({ length: 200 }, (_, n) => ({
+        ...(processed(ANNA, n) as ProcessedHealthData),
+        type: n % 2 ? 'steps' : 'heart_rate',
+        processedAt: minutesAgo(n),
+      }))
     );
+    await call('/api/health-data', await tokenFor(BEN), processed(BEN, 999));
+  });
 
-    expect(result).toEqual({ scanned: 2, deleted: 1 });
-    expect(deleted).toEqual([names[0]]);
+  const pageOf = async (query: string): Promise<Page> =>
+    (
+      await call(`/api/health-data?${query}`, await tokenFor(ANNA))
+    ).json() as Promise<Page>;
+  const valuesOf = (page: Page): number[] => page.data.map((r) => r.value);
+
+  it('lists the newest first, whatever their type', async () => {
+    const page = await pageOf('limit=4');
+    expect(valuesOf(page)).toEqual([0, 1, 2, 3]);
+    expect(page.hasMore).toBe(true);
+  });
+
+  it('lists the newest of one type', async () => {
+    expect(valuesOf(await pageOf('limit=3&metric=steps'))).toEqual([1, 3, 5]);
+  });
+
+  it('finds old readings by their date', async () => {
+    const range = `from=${minutesAgo(152.5)}&to=${minutesAgo(149.5)}`;
+    expect(valuesOf(await pageOf(range))).toEqual([150, 151, 152]);
+  });
+
+  it('gives every reading once over all pages', async () => {
+    const seen: number[] = [];
+    let cursor = '';
+    do {
+      const page = await pageOf(`limit=60${cursor}`);
+      seen.push(...valuesOf(page));
+      cursor = page.nextCursor ? `&cursor=${page.nextCursor}` : '';
+    } while (cursor);
+    expect(seen).toEqual(Array.from({ length: 200 }, (_, n) => n));
+  });
+
+  it('refuses a cursor it did not give', async () => {
+    const path = '/api/health-data?cursor=nonsense';
+    expect((await call(path, await tokenFor(ANNA))).status).toBe(400);
+  });
+
+  it('works out the analytics from the newest of every type', async () => {
+    const res = await call(
+      `/api/health-data/analytics/${encodeURIComponent(ANNA)}`,
+      await tokenFor(ANNA)
+    );
+    const { analytics } = (await res.json()) as {
+      analytics: { lastUpdated: string; metricTypes: string[] };
+    };
+    expect(Date.now() - Date.parse(analytics.lastUpdated)).toBeLessThan(60_000);
+    expect(analytics.metricTypes.sort()).toEqual(['heart_rate', 'steps']);
+  });
+});
+
+describe('recent live readings', () => {
+  const at = (second: number): string =>
+    new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+
+  it.each([
+    ['', 50],
+    ['?limit=3', 3],
+    ['?limit=-1', 50],
+    ['?limit=all', 50],
+  ])('gives the newest snapshots for "%s"', async (query, count) => {
+    const token = await tokenFor(ANNA);
+    const snapshots = Array.from({ length: 60 }, (_, n) => ({
+      speed: 1,
+      stepFrequency: n,
+      capturedAt: at(n),
+    }));
+    // A batch holds at most 50
+    for (const part of [snapshots.slice(0, 30), snapshots.slice(30)]) {
+      await call('/api/live/gait/batch', token, { snapshots: part });
+    }
+
+    const res = await call(`/api/live/gait/recent${query}`, token);
+    const body = (await res.json()) as {
+      snapshots: Array<{ capturedAt: string }>;
+    };
+    expect(body.snapshots.map((s) => s.capturedAt).sort()).toEqual(
+      snapshots.slice(-count).map((s) => s.capturedAt)
+    );
+  });
+
+  it('gives the newest balance results first', async () => {
+    const token = await tokenFor(ANNA);
+    for (const second of [2, 3, 1]) {
+      await call('/api/live/balance/result', token, {
+        overallScore: second,
+        componentScores: {},
+        capturedAt: at(second),
+      });
+    }
+    const res = await call('/api/live/balance/recent?limit=2', token);
+    const { results } = (await res.json()) as {
+      results: Array<{ overallScore: number }>;
+    };
+    expect(results.map((r) => r.overallScore)).toEqual([3, 2]);
+  });
+});
+
+describe('records past their time', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('are not shown, and the nightly clean-up deletes them', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - 31 * DAY });
+    await call('/api/health-data', await tokenFor(ANNA), processed(ANNA, 1));
+    vi.useRealTimers();
+    await call('/api/health-data', await tokenFor(ANNA), processed(ANNA, 2));
+
+    expect((await recordsOf(ANNA)).map((r) => r.value)).toEqual([2]);
+    expect(stored()).toHaveLength(2);
+
+    await app.scheduled({}, env() as Env);
+    expect(stored()).toHaveLength(1);
+    expect((await recordsOf(ANNA)).map((r) => r.value)).toEqual([2]);
   });
 });

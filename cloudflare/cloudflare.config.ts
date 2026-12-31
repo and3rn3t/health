@@ -17,6 +17,12 @@ const text = (values: Record<string, string>) =>
     Object.entries(values).map(([name, value]) => [name, bindings.text(value)])
   );
 
+/**
+ * Health records. `cf dev` uses the id only to name a local copy: it never opens this database.
+ * The preview has no records at all.
+ */
+const HEALTH_DB_ID = '5594774f-930b-4451-bb5a-c7caa23b3917';
+
 /** The same in every environment. */
 const SHARED = {
   EMERGENCY_RESPONSE_DELAY: '30',
@@ -115,6 +121,10 @@ export default defineConfig(({ mode }) => {
           env: {
             ...common(name),
             ...text(DEVELOPMENT),
+            HEALTH_DB: bindings.d1({
+              id: HEALTH_DB_ID,
+              name: 'health-records',
+            }),
             // Each is optional: only the names listed here are read from .dev.vars
             DEVICE_JWT_SECRET: bindings.secret(),
             ENC_KEY: bindings.secret(),
@@ -150,10 +160,16 @@ export default defineConfig(({ mode }) => {
               pattern: 'health.andernet.dev/*',
               zone: 'andernet.dev',
             }),
+            // Deletes records that are past their time
+            triggers.scheduled({ schedule: '17 8 * * *' }),
           ],
           env: {
             ...common(name),
             ...text(PRODUCTION),
+            HEALTH_DB: bindings.d1({
+              id: HEALTH_DB_ID,
+              name: 'health-records',
+            }),
             RATE_LIMITER: bindings.durableObject({
               worker: name,
               exportName: 'RateLimiter',

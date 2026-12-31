@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { decryptJSON, getAesKey } from '../lib/security';
+import { createTestDatabase } from '@/test/sqlite-database';
 import app from '../worker';
 
 const ASSETS_404 = {
@@ -34,11 +35,7 @@ describe('worker: core routes and middleware', () => {
   });
 
   it('POST /api/health-data response includes security headers from middleware', async () => {
-    const env = makeEnv({
-      HEALTH_KV: {
-        put: async () => {},
-      },
-    });
+    const env = makeEnv({ HEALTH_DB: createTestDatabase() });
     const payload = {
       type: 'heart_rate',
       value: 72,
@@ -102,21 +99,12 @@ describe('worker: core routes and middleware', () => {
     expect(body.error).toBe('rate_limited');
   });
 
-  it('POST /api/health-data validates, writes to KV with encryption when ENC_KEY set', async () => {
-    // Capture KV writes
-    const puts: Array<{ key: string; value: string; ttl?: number }> = [];
+  it('POST /api/health-data validates, encrypts what it stores when ENC_KEY set', async () => {
+    const db = createTestDatabase();
     const ENC_KEY = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
     const env = makeEnv({
       ENC_KEY,
-      HEALTH_KV: {
-        put: async (
-          key: string,
-          value: string,
-          opts?: { expirationTtl?: number }
-        ) => {
-          puts.push({ key, value, ttl: opts?.expirationTtl });
-        },
-      },
+      HEALTH_DB: db,
       // Allow API middleware to proceed (no DO => in-memory limiter allows burst)
     });
 
@@ -144,12 +132,14 @@ describe('worker: core routes and middleware', () => {
     expect(res.status).toBe(201);
     const body = (await res.json()) as { ok: boolean };
     expect(body.ok).toBe(true);
-    expect(puts.length).toBe(1);
-    const { key, value, ttl } = puts[0]!;
-    expect(key).toContain(`health:test-user:${payload.type}:`);
-    // TTL capped in non-production (<= 2 days)
-    expect(typeof ttl).toBe('number');
-    expect((ttl as number) <= 2 * 24 * 60 * 60).toBe(true);
+    const rows = db.rows<{ payload: string; expires_at: number }>(
+      'SELECT payload, expires_at FROM records'
+    );
+    expect(rows).toHaveLength(1);
+    const { payload: value, expires_at: expiresAt } = rows[0]!;
+    // Outside production nothing is kept longer than 2 days
+    expect(expiresAt - Date.now()).toBeLessThanOrEqual(2 * 24 * 60 * 60 * 1000);
+    expect(value).not.toContain('heart_rate');
     // Verify ciphertext can be decrypted back to payload
     const keyObj = await getAesKey(ENC_KEY);
     const roundtrip = await decryptJSON<typeof payload>(keyObj, value);
