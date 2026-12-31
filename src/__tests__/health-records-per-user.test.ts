@@ -3,6 +3,7 @@
  * signed tokens, because every other mode skips the signature check.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HealthDataProcessor } from '@/lib/enhancedHealthProcessor';
 import { purgeOldHealthData } from '@/lib/retention';
 import { buildWorkerEnv } from '@/test/factories';
 import app from '@/worker';
@@ -48,7 +49,9 @@ const forgedTokenFor = (sub: string): string =>
     .concat('bm90LXNpZ25lZA')
     .join('.');
 
-const env = (): Record<string, unknown> =>
+const env = (
+  overrides: Record<string, unknown> = {}
+): Record<string, unknown> =>
   buildWorkerEnv({
     ENVIRONMENT: 'production',
     LOG_SAMPLE_RATE: '0',
@@ -76,12 +79,14 @@ const env = (): Record<string, unknown> =>
         },
       }),
     },
+    ...overrides,
   });
 
 async function call(
   path: string,
   token: string | null,
-  body?: unknown
+  body?: unknown,
+  overrides?: Record<string, unknown>
 ): Promise<Response> {
   return app.fetch(
     new Request(`https://x.test${path}`, {
@@ -93,7 +98,7 @@ async function call(
       },
       body: body ? JSON.stringify(body) : undefined,
     }),
-    env()
+    env(overrides)
   );
 }
 
@@ -210,6 +215,48 @@ describe('health records per user', () => {
 
     expect(res.status).toBe(201);
     expect(store.size).toBe(50);
+  });
+});
+
+describe('what is worked out from the records', () => {
+  it('counts only the records of the signed-in user', async () => {
+    await call('/api/health-data', await tokenFor(ANNA), processed(ANNA));
+    await call('/api/health-data', await tokenFor(BEN), processed(BEN));
+    await call('/api/health-data', await tokenFor(BEN), processed(BEN));
+
+    const res = await call(
+      `/api/health-data/analytics/${encodeURIComponent(ANNA)}`,
+      await tokenFor(ANNA)
+    );
+    const { analytics } = (await res.json()) as {
+      analytics: { totalDataPoints: number };
+    };
+    expect(analytics.totalDataPoints).toBe(1);
+  });
+
+  it('compares a new reading only with earlier ones of its sender', async () => {
+    const compare = vi.spyOn(HealthDataProcessor, 'processHealthMetric');
+    await call('/api/health-data', await tokenFor(ANNA), processed(ANNA, 61));
+    await call('/api/health-data', await tokenFor(BEN), processed(BEN, 62));
+    await call('/api/health-data/process', await tokenFor(BEN), raw(ANNA));
+
+    const [, earlier] = compare.mock.calls[0]!;
+    compare.mockRestore();
+    expect(earlier?.map((record) => record.value)).toEqual([62]);
+  });
+});
+
+describe('outside production', () => {
+  it.each([
+    ['/api/health-data', undefined],
+    ['/api/health-data', processed(ANNA)],
+    ['/api/health-data/process', raw(ANNA)],
+    ['/api/health-data/batch', { metrics: [raw(ANNA)], uploadedAt: now() }],
+  ])('%s still needs to know the user', async (path, body) => {
+    const res = await call(path, null, body, { ENVIRONMENT: 'development' });
+
+    expect(res.status).toBe(401);
+    expect(store.size).toBe(0);
   });
 });
 
