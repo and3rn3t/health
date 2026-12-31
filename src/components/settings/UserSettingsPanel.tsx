@@ -54,7 +54,7 @@ export default function UserSettingsPanel() {
   const [resetting, setResetting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [busyAction, setBusyAction] = useState<
-    '2fa' | 'export' | 'save' | 'reset' | null
+    'export' | 'save' | 'reset' | null
   >(null);
 
   // no-op
@@ -104,28 +104,6 @@ export default function UserSettingsPanel() {
     } finally {
       setResetting(false);
       setBusyAction((a) => (a === 'reset' ? null : a));
-    }
-  };
-
-  const toggleTwoFactor = async () => {
-    try {
-      setBusy(true);
-      setBusyAction('2fa');
-      const enabled = s.privacy.twoFactorEnabled;
-      const api = getApiClient();
-      const body = enabled ? await api.disable2FA() : await api.enable2FA();
-      const next = Boolean(body.enabled);
-      updateSettings((prev) => ({
-        ...prev,
-        privacy: { ...prev.privacy, twoFactorEnabled: next },
-      }));
-      toast.success(next ? 'Two-factor enabled' : 'Two-factor disabled');
-    } catch (e) {
-      const m = e instanceof Error ? e.message : 'unknown error';
-      toast.error(`2FA update failed: ${m}`);
-    } finally {
-      setBusy(false);
-      setBusyAction((a) => (a === '2fa' ? null : a));
     }
   };
 
@@ -186,7 +164,7 @@ export default function UserSettingsPanel() {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h1 className="mb-2 text-3xl font-bold text-vitalsense-primary">
+        <h1 className="text-vitalsense-primary mb-2 text-3xl font-bold">
           Account & Profile
         </h1>
         <p className="text-vitalsense-gray">
@@ -199,7 +177,7 @@ export default function UserSettingsPanel() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Users className="h-5 w-5 text-vitalsense-primary" />
+              <Users className="text-vitalsense-primary h-5 w-5" />
               <span>Profile</span>
             </CardTitle>
             <CardDescription>
@@ -310,7 +288,7 @@ export default function UserSettingsPanel() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">Data sharing</div>
-                <div className="text-sm text-muted-foreground">
+                <div className="text-muted-foreground text-sm">
                   Allow anonymized usage to improve VitalSense
                 </div>
               </div>
@@ -328,7 +306,7 @@ export default function UserSettingsPanel() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">Product analytics</div>
-                <div className="text-sm text-muted-foreground">
+                <div className="text-muted-foreground text-sm">
                   Help us understand feature usage (first-party only)
                 </div>
               </div>
@@ -343,33 +321,6 @@ export default function UserSettingsPanel() {
                 aria-label="Product analytics"
               />
             </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-medium">Two-factor authentication</div>
-                <div className="text-sm text-muted-foreground">
-                  Add an extra layer of protection
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={toggleTwoFactor}
-                disabled={busy}
-              >
-                {busyAction === '2fa' ? (
-                  <div className="flex items-center gap-2">
-                    <IOSSpinner />
-                    <span>
-                      {s.privacy.twoFactorEnabled ? 'Disabling' : 'Enabling'}…
-                    </span>
-                  </div>
-                ) : (
-                  <span>
-                    {s.privacy.twoFactorEnabled ? 'Disable' : 'Enable'}
-                  </span>
-                )}
-              </Button>
-            </div>
           </CardContent>
         </Card>
 
@@ -377,7 +328,7 @@ export default function UserSettingsPanel() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Settings className="h-5 w-5 text-vitalsense-secondary" />
+              <Settings className="text-vitalsense-secondary h-5 w-5" />
               <span>Notifications</span>
             </CardTitle>
             <CardDescription>Choose what you receive</CardDescription>
@@ -429,7 +380,7 @@ export default function UserSettingsPanel() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <Wifi className="h-5 w-5 text-vitalsense-success" />
+              <Wifi className="text-vitalsense-success h-5 w-5" />
               <span>Data & Sync</span>
             </CardTitle>
             <CardDescription>Keep your data up to date</CardDescription>
@@ -586,7 +537,10 @@ export default function UserSettingsPanel() {
                 }))
               }
             >
-              <SelectTrigger id="dynamicTypeScale" aria-label="Dynamic type scale">
+              <SelectTrigger
+                id="dynamicTypeScale"
+                aria-label="Dynamic type scale"
+              >
                 <SelectValue placeholder="Font size" />
               </SelectTrigger>
               <SelectContent>
@@ -597,7 +551,7 @@ export default function UserSettingsPanel() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-muted-foreground text-xs">
               Adjust interface text size (applies immediately)
             </p>
           </div>
@@ -611,7 +565,7 @@ export default function UserSettingsPanel() {
             <div className="flex items-center justify-between rounded-md border px-3 py-2">
               <div className="pr-4 text-sm leading-tight">
                 <div className="font-medium">Lock sidebar order</div>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-muted-foreground text-xs">
                   Prevent adaptive quick access reordering
                 </div>
               </div>

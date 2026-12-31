@@ -17,14 +17,6 @@ export type DeviceAuthResponse = NonNullable<
   operations['postDeviceAuth']['responses']['200']['content']
 >['application/json'];
 
-export type TwoFactorStatusResponse = NonNullable<
-  operations['get2FAStatus']['responses']['200']['content']
->['application/json'];
-
-export type TwoFactorToggleResponse = NonNullable<
-  operations['enable2FA']['responses']['200']['content']
->['application/json'];
-
 export type WsUrlResponse = NonNullable<
   operations['getWsUrl']['responses']['200']['content']
 >['application/json'];
@@ -47,7 +39,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    public readonly statusText: string,
+    public readonly statusText: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -77,10 +69,7 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
-  async function request<T>(
-    path: string,
-    init: RequestInit = {},
-  ): Promise<T> {
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const auth = await authHeaders();
     const headers: Record<string, string> = {
       ...auth,
@@ -93,7 +82,7 @@ export function createApiClient(opts: ApiClientOptions = {}) {
       throw new ApiError(
         `${init.method ?? 'GET'} ${path} failed`,
         res.status,
-        res.statusText,
+        res.statusText
       );
     }
 
@@ -108,11 +97,14 @@ export function createApiClient(opts: ApiClientOptions = {}) {
   async function post<TBody, TRes>(
     path: string,
     body: TBody,
-    extra: RequestInit = {},
+    extra: RequestInit = {}
   ): Promise<TRes> {
     return request<TRes>(path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...extra.headers as Record<string, string> | undefined },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(extra.headers as Record<string, string> | undefined),
+      },
       body: JSON.stringify(body),
       ...extra,
     });
@@ -125,31 +117,8 @@ export function createApiClient(opts: ApiClientOptions = {}) {
     deviceAuth(body: DeviceAuthRequest): Promise<DeviceAuthResponse> {
       return post<DeviceAuthRequest, DeviceAuthResponse>(
         '/api/device/auth',
-        body,
+        body
       );
-    },
-
-    /** GET /api/user/2fa/status */
-    get2FAStatus(): Promise<TwoFactorStatusResponse> {
-      return request<TwoFactorStatusResponse>('/api/user/2fa/status', {
-        headers: { 'cache-control': 'no-store' },
-      });
-    },
-
-    /** POST /api/user/2fa/enable */
-    enable2FA(): Promise<TwoFactorToggleResponse> {
-      return request<TwoFactorToggleResponse>('/api/user/2fa/enable', {
-        method: 'POST',
-        headers: { 'cache-control': 'no-store' },
-      });
-    },
-
-    /** POST /api/user/2fa/disable */
-    disable2FA(): Promise<TwoFactorToggleResponse> {
-      return request<TwoFactorToggleResponse>('/api/user/2fa/disable', {
-        method: 'POST',
-        headers: { 'cache-control': 'no-store' },
-      });
     },
 
     /** GET /api/user/export — returns raw Response for blob download */
@@ -196,7 +165,10 @@ export function createApiClient(opts: ApiClientOptions = {}) {
 
     /** POST /api/push/subscribe */
     pushSubscribe(subscription: PushSubscribePayload): Promise<void> {
-      return post<PushSubscribePayload, void>('/api/push/subscribe', subscription).catch(() => {});
+      return post<PushSubscribePayload, void>(
+        '/api/push/subscribe',
+        subscription
+      ).catch(() => {});
     },
   };
 }
@@ -215,7 +187,9 @@ export function getApiClient(): ReturnType<typeof createApiClient> {
   return _client;
 }
 
-export function initApiClient(opts: ApiClientOptions): ReturnType<typeof createApiClient> {
+export function initApiClient(
+  opts: ApiClientOptions
+): ReturnType<typeof createApiClient> {
   _client = createApiClient(opts);
   return _client;
 }

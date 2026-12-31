@@ -62,7 +62,6 @@ describe('worker: openapi routes', () => {
       '/api/health-data/batch',
       '/api/health-data/analytics/{userId}',
       '/api/kv/{key}',
-      '/api/user/2fa/status',
       '/api/user/export',
       '/api/device/auth',
       '/ws',

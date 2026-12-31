@@ -21,9 +21,13 @@ describe('api-client', () => {
 
   describe('createApiClient', () => {
     it('attaches Authorization header when getAccessToken returns a token', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(JSON.stringify({ ok: true, token: 'tok' }), { status: 200 }),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(
+          new Response(JSON.stringify({ ok: true, token: 'tok' }), {
+            status: 200,
+          })
+        );
 
       const client = createApiClient({
         getAccessToken: () => Promise.resolve('jwt-123'),
@@ -33,14 +37,18 @@ describe('api-client', () => {
 
       const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
       expect((init.headers as Record<string, string>)['Authorization']).toBe(
-        'Bearer jwt-123',
+        'Bearer jwt-123'
       );
     });
 
     it('omits Authorization header when getAccessToken returns undefined', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(JSON.stringify({ ok: true, token: 'tok' }), { status: 200 }),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(
+          new Response(JSON.stringify({ ok: true, token: 'tok' }), {
+            status: 200,
+          })
+        );
 
       const client = createApiClient({
         getAccessToken: () => Promise.resolve(undefined),
@@ -49,7 +57,9 @@ describe('api-client', () => {
       await client.deviceAuth({ userId: 'u1', clientType: 'web_dashboard' });
 
       const [, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
-      expect((init.headers as Record<string, string>)['Authorization']).toBeUndefined();
+      expect(
+        (init.headers as Record<string, string>)['Authorization']
+      ).toBeUndefined();
     });
   });
 
@@ -59,12 +69,14 @@ describe('api-client', () => {
 
   describe('deviceAuth', () => {
     it('posts to /api/device/auth with correct body', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(
-          JSON.stringify({ ok: true, token: 'abc', expiresIn: 600 }),
-          { status: 200 },
-        ),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ ok: true, token: 'abc', expiresIn: 600 }),
+            { status: 200 }
+          )
+        );
 
       const client = createApiClient();
       const result = await client.deviceAuth({
@@ -73,69 +85,27 @@ describe('api-client', () => {
         ttlSec: 600,
       });
 
-      expect(fetchSpy).toHaveBeenCalledWith('/api/device/auth', expect.objectContaining({
-        method: 'POST',
-      }));
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/device/auth',
+        expect.objectContaining({
+          method: 'POST',
+        })
+      );
       expect(result).toEqual({ ok: true, token: 'abc', expiresIn: 600 });
     });
 
     it('throws ApiError on non-OK response', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('Unauthorized', { status: 401, statusText: 'Unauthorized' }),
+        new Response('Unauthorized', {
+          status: 401,
+          statusText: 'Unauthorized',
+        })
       );
 
       const client = createApiClient();
       await expect(
-        client.deviceAuth({ userId: 'u', clientType: 'web_dashboard' }),
+        client.deviceAuth({ userId: 'u', clientType: 'web_dashboard' })
       ).rejects.toThrow(ApiError);
-    });
-  });
-
-  // -----------------------------------------------------------------------
-  // 2FA methods
-  // -----------------------------------------------------------------------
-
-  describe('2FA', () => {
-    it('get2FAStatus sends GET with no-store cache', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(JSON.stringify({ enabled: true }), { status: 200 }),
-      );
-
-      const client = createApiClient();
-      const result = await client.get2FAStatus();
-
-      expect(fetchSpy).toHaveBeenCalledWith(
-        '/api/user/2fa/status',
-        expect.objectContaining({
-          headers: expect.objectContaining({ 'cache-control': 'no-store' }),
-        }),
-      );
-      expect(result.enabled).toBe(true);
-    });
-
-    it('enable2FA sends POST to /api/user/2fa/enable', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(JSON.stringify({ ok: true, enabled: true }), { status: 200 }),
-      );
-
-      const client = createApiClient();
-      const result = await client.enable2FA();
-
-      expect(fetchSpy).toHaveBeenCalledWith(
-        '/api/user/2fa/enable',
-        expect.objectContaining({ method: 'POST' }),
-      );
-      expect(result.enabled).toBe(true);
-    });
-
-    it('disable2FA sends POST to /api/user/2fa/disable', async () => {
-      vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response(JSON.stringify({ ok: true, enabled: false }), { status: 200 }),
-      );
-
-      const client = createApiClient();
-      const result = await client.disable2FA();
-      expect(result.enabled).toBe(false);
     });
   });
 
@@ -146,7 +116,7 @@ describe('api-client', () => {
   describe('exportUserData', () => {
     it('returns raw Response', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('file-data', { status: 200 }),
+        new Response('file-data', { status: 200 })
       );
 
       const client = createApiClient();
@@ -156,7 +126,7 @@ describe('api-client', () => {
 
     it('throws ApiError when export fails', async () => {
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('Not Found', { status: 404, statusText: 'Not Found' }),
+        new Response('Not Found', { status: 404, statusText: 'Not Found' })
       );
 
       const client = createApiClient();
@@ -170,16 +140,16 @@ describe('api-client', () => {
 
   describe('sendWsTelemetry', () => {
     it('fires POST to /api/ws-telemetry with keepalive', async () => {
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('', { status: 200 }),
-      );
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response('', { status: 200 }));
 
       const client = createApiClient();
       await client.sendWsTelemetry({ event: 'connect_start', readyState: 1 });
 
       expect(fetchSpy).toHaveBeenCalledWith(
         '/api/ws-telemetry',
-        expect.objectContaining({ keepalive: true }),
+        expect.objectContaining({ keepalive: true })
       );
     });
   });

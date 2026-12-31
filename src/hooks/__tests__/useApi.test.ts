@@ -4,28 +4,26 @@ import { TestProviders } from '@/test/render';
 import {
   apiKeys,
   staleTimes,
-  use2FAStatus,
   useWsUrl,
   useDeviceAuth,
-  useEnable2FA,
-  useDisable2FA,
   useExportUserData,
 } from '../useApi';
 
 // Mock the api-client
 vi.mock('@/lib/api-client', () => {
   const mockClient = {
-    get2FAStatus: vi.fn(),
     getWsUrl: vi.fn(),
     deviceAuth: vi.fn(),
-    enable2FA: vi.fn(),
-    disable2FA: vi.fn(),
     exportUserData: vi.fn(),
   };
   return {
     getApiClient: () => mockClient,
     ApiError: class ApiError extends Error {
-      constructor(message: string, public status: number, public statusText: string) {
+      constructor(
+        message: string,
+        public status: number,
+        public statusText: string
+      ) {
         super(message);
       }
     },
@@ -38,7 +36,6 @@ vi.mock('@/lib/api-client', () => {
 
 describe('apiKeys', () => {
   it('has expected key structures', () => {
-    expect(apiKeys.twoFactor).toEqual(['user', '2fa']);
     expect(apiKeys.wsUrl).toEqual(['ws', 'url']);
     expect(apiKeys.healthData).toEqual(['health', 'data']);
     expect(apiKeys.gaitConfig).toEqual(['config', 'gait']);
@@ -61,28 +58,6 @@ describe('staleTimes', () => {
 // ---------------------------------------------------------------------------
 // Query hooks
 // ---------------------------------------------------------------------------
-
-describe('use2FAStatus', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('calls get2FAStatus and returns data', async () => {
-    const { getApiClient } = await import('@/lib/api-client');
-    const client = getApiClient();
-    (client.get2FAStatus as ReturnType<typeof vi.fn>).mockResolvedValue({
-      enabled: true,
-      method: 'totp',
-    });
-
-    const { result } = renderHook(() => use2FAStatus(), {
-      wrapper: TestProviders,
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ enabled: true, method: 'totp' });
-  });
-});
 
 describe('useWsUrl', () => {
   beforeEach(() => {
@@ -139,54 +114,6 @@ describe('useDeviceAuth', () => {
   });
 });
 
-describe('useEnable2FA', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('calls enable2FA', async () => {
-    const { getApiClient } = await import('@/lib/api-client');
-    const client = getApiClient();
-    (client.enable2FA as ReturnType<typeof vi.fn>).mockResolvedValue({
-      enabled: true,
-    });
-
-    const { result } = renderHook(() => useEnable2FA(), {
-      wrapper: TestProviders,
-    });
-
-    await waitFor(() => {
-      result.current.mutate();
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-  });
-});
-
-describe('useDisable2FA', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('calls disable2FA', async () => {
-    const { getApiClient } = await import('@/lib/api-client');
-    const client = getApiClient();
-    (client.disable2FA as ReturnType<typeof vi.fn>).mockResolvedValue({
-      enabled: false,
-    });
-
-    const { result } = renderHook(() => useDisable2FA(), {
-      wrapper: TestProviders,
-    });
-
-    await waitFor(() => {
-      result.current.mutate();
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-  });
-});
-
 describe('useExportUserData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -196,7 +123,9 @@ describe('useExportUserData', () => {
     const { getApiClient } = await import('@/lib/api-client');
     const client = getApiClient();
     const mockResp = new Response('csv-data');
-    (client.exportUserData as ReturnType<typeof vi.fn>).mockResolvedValue(mockResp);
+    (client.exportUserData as ReturnType<typeof vi.fn>).mockResolvedValue(
+      mockResp
+    );
 
     const { result } = renderHook(() => useExportUserData(), {
       wrapper: TestProviders,

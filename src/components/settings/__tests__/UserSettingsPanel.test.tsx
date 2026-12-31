@@ -4,16 +4,16 @@ import { TestProviders } from '@/test/render';
 
 // Mock dependencies before importing the component
 vi.mock('@/hooks/useLocalKV', () => ({
-  useKV: vi.fn().mockImplementation((_key: string, defaultVal: unknown) => [
-    defaultVal,
-    vi.fn(),
-  ]),
+  useKV: vi
+    .fn()
+    .mockImplementation((_key: string, defaultVal: unknown) => [
+      defaultVal,
+      vi.fn(),
+    ]),
 }));
 
 vi.mock('@/lib/api-client', () => ({
   getApiClient: () => ({
-    enable2FA: vi.fn().mockResolvedValue({ enabled: true }),
-    disable2FA: vi.fn().mockResolvedValue({ enabled: false }),
     exportUserData: vi.fn().mockResolvedValue(new Response('csv')),
   }),
 }));
@@ -34,7 +34,7 @@ describe('UserSettingsPanel', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
     expect(screen.getByText('Account & Profile')).toBeInTheDocument();
   });
@@ -43,7 +43,7 @@ describe('UserSettingsPanel', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
 
     // Should have display name and email fields
@@ -55,7 +55,7 @@ describe('UserSettingsPanel', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
 
     // Switch elements for notifications
@@ -67,7 +67,7 @@ describe('UserSettingsPanel', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
 
     // Look for action buttons
@@ -81,28 +81,27 @@ describe('UserSettingsPanel', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
 
     expect(screen.queryByText(/export/i)).toBeTruthy();
   });
 
-  it('renders 2FA toggle', () => {
+  it('offers no two-factor sign-in, which the app does not have', () => {
     render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
 
-    const twoFaText = screen.queryByText(/two.factor|2fa|two-factor/i);
-    expect(twoFaText).toBeTruthy();
+    expect(screen.queryByText(/two.?factor|2fa/i)).not.toBeInTheDocument();
   });
 
   it('renders without crashing with default settings', () => {
     const { container } = render(
       <TestProviders>
         <UserSettingsPanel />
-      </TestProviders>,
+      </TestProviders>
     );
     expect(container.firstChild).toBeTruthy();
   });

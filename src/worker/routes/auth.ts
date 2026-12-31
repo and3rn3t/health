@@ -1,13 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod/v3';
 import { APP_NAME, APP_URL, BRAND_COLORS } from '@/lib/branding';
-import {
-  decryptJSON,
-  encryptJSON,
-  getAesKey,
-  signJwtHS256,
-  writeAudit,
-} from '@/lib/security';
+import { signJwtHS256 } from '@/lib/security';
 import { SPA_SHELL_URL } from '../assets';
 import { getVerifiedAuthSub, log } from '../helpers';
 import type { Env } from '../types';
@@ -15,96 +9,14 @@ import type { Env } from '../types';
 const route = new Hono<{ Bindings: Env }>();
 
 // ---------------------------------------------------------------------------
-// Two-Factor Authentication (2FA) helpers
-// ---------------------------------------------------------------------------
-
-async function readTwoFactor(c: { env: Env }, sub: string) {
-  const kv = c.env.HEALTH_KV;
-  if (!kv || typeof kv.get !== 'function')
-    return { enabled: false, updatedAt: null as string | null };
-  const key = `user:2fa:${encodeURIComponent(sub)}`;
-  const raw = await kv.get(key);
-  if (!raw) return { enabled: false, updatedAt: null as string | null };
-  try {
-    const encKeyB64 = c.env.ENC_KEY;
-    if (!encKeyB64 && c.env.ENVIRONMENT === 'production') {
-      return { enabled: false, updatedAt: null as string | null };
-    }
-    let obj: { enabled?: boolean; updatedAt?: string } | null = null;
-    if (encKeyB64) {
-      const k = await getAesKey(encKeyB64);
-      obj = await decryptJSON(k, raw);
-    } else {
-      obj = JSON.parse(raw);
-    }
-    let updatedAt: string | null = null;
-    if (obj && typeof obj.updatedAt === 'string') updatedAt = obj.updatedAt;
-    return { enabled: Boolean(obj?.enabled), updatedAt };
-  } catch {
-    return { enabled: false, updatedAt: null as string | null };
-  }
-}
-
-async function writeTwoFactor(c: { env: Env }, sub: string, enabled: boolean) {
-  const kv = c.env.HEALTH_KV;
-  if (!kv || typeof kv.put !== 'function') return false;
-  const key = `user:2fa:${encodeURIComponent(sub)}`;
-  const value = { version: 1, enabled, updatedAt: new Date().toISOString() };
-  const encKeyB64 = c.env.ENC_KEY;
-  if (!encKeyB64 && c.env.ENVIRONMENT === 'production') {
-    return false;
-  }
-  let toStore: string;
-  if (encKeyB64) {
-    const k = await getAesKey(encKeyB64);
-    toStore = await encryptJSON(k, value);
-  } else {
-    toStore = JSON.stringify(value);
-  }
-  await kv.put(key, toStore);
-  await writeAudit(c.env, {
-    type: enabled ? '2fa_enabled' : '2fa_disabled',
-    resource: 'kv:user:2fa',
-    actor: sub,
-  }).catch(() => void 0);
-  return true;
-}
-
-// 2FA: status
-route.get('/api/user/2fa/status', async (c) => {
-  const sub = await getVerifiedAuthSub(c);
-  if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const s = await readTwoFactor(c, sub);
-  return c.json({ enabled: s.enabled, updatedAt: s.updatedAt });
-});
-
-// 2FA: enable
-route.post('/api/user/2fa/enable', async (c) => {
-  const sub = await getVerifiedAuthSub(c);
-  if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const ok = await writeTwoFactor(c, sub, true);
-  return c.json({ ok, enabled: true });
-});
-
-// 2FA: disable
-route.post('/api/user/2fa/disable', async (c) => {
-  const sub = await getVerifiedAuthSub(c);
-  if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const ok = await writeTwoFactor(c, sub, false);
-  return c.json({ ok, enabled: false });
-});
-
-// ---------------------------------------------------------------------------
 // User data export
 // ---------------------------------------------------------------------------
 
-async function buildUserExport(c: { env: Env }, sub: string) {
-  const twoFactor = await readTwoFactor(c, sub);
+function buildUserExport(sub: string) {
   return {
     exportVersion: 1,
     exportedAt: new Date().toISOString(),
     userId: sub,
-    twoFactor,
     notes:
       'This export includes server-held data only. App settings and health analytics are stored client-side and can be exported from the app UI.',
   } as const;
@@ -114,7 +26,7 @@ route.get('/api/user/export', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
   try {
-    const bundle = await buildUserExport(c, sub);
+    const bundle = buildUserExport(sub);
     const headers = new Headers({ 'content-type': 'application/json' });
     const fileName = `vitalsense-export-${new Date()
       .toISOString()

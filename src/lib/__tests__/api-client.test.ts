@@ -1,5 +1,10 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { createApiClient, ApiError, getApiClient, initApiClient } from '../api-client';
+import {
+  createApiClient,
+  ApiError,
+  getApiClient,
+  initApiClient,
+} from '../api-client';
 
 // ---------------------------------------------------------------------------
 // Mock global fetch
@@ -40,7 +45,9 @@ describe('createApiClient', () => {
       const client = createApiClient({
         getAccessToken: async () => 'my-jwt',
       });
-      fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+      );
 
       await client.getWsUrl();
 
@@ -52,7 +59,9 @@ describe('createApiClient', () => {
       const client = createApiClient({
         getAccessToken: async () => undefined,
       });
-      fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+      );
 
       await client.getWsUrl();
 
@@ -62,7 +71,9 @@ describe('createApiClient', () => {
 
     it('omits Authorization when getAccessToken is not provided', async () => {
       const client = createApiClient();
-      fetchMock.mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+      fetchMock.mockResolvedValue(
+        new Response(JSON.stringify({ ok: true }), { status: 200 })
+      );
 
       await client.getWsUrl();
 
@@ -75,7 +86,10 @@ describe('createApiClient', () => {
     it('throws ApiError on non-ok response', async () => {
       const client = createApiClient();
       fetchMock.mockResolvedValue(
-        new Response('bad', { status: 500, statusText: 'Internal Server Error' }),
+        new Response('bad', {
+          status: 500,
+          statusText: 'Internal Server Error',
+        })
       );
 
       await expect(client.getWsUrl()).rejects.toThrow(ApiError);
@@ -89,10 +103,14 @@ describe('createApiClient', () => {
   describe('deviceAuth', () => {
     it('sends POST with body and returns response', async () => {
       const client = createApiClient();
-      const body = { userId: 'u1', clientType: 'web_dashboard' as const, ttlSec: 600 };
+      const body = {
+        userId: 'u1',
+        clientType: 'web_dashboard' as const,
+        ttlSec: 600,
+      };
       const expected = { token: 'jwt-abc', expiresIn: 600 };
       fetchMock.mockResolvedValue(
-        new Response(JSON.stringify(expected), { status: 200 }),
+        new Response(JSON.stringify(expected), { status: 200 })
       );
 
       const result = await client.deviceAuth(body);
@@ -102,37 +120,6 @@ describe('createApiClient', () => {
       expect(url).toBe('/api/device/auth');
       expect(init.method).toBe('POST');
       expect(JSON.parse(init.body as string)).toEqual(body);
-    });
-  });
-
-  describe('get2FAStatus', () => {
-    it('sends GET to /api/user/2fa/status', async () => {
-      const client = createApiClient();
-      fetchMock.mockResolvedValue(
-        new Response(JSON.stringify({ enabled: false }), { status: 200 }),
-      );
-
-      const data = await client.get2FAStatus();
-      expect(data).toEqual({ enabled: false });
-      expect(fetchMock.mock.calls[0]![0]).toBe('/api/user/2fa/status');
-    });
-  });
-
-  describe('enable2FA / disable2FA', () => {
-    it('sends POST to enable/disable endpoints', async () => {
-      const client = createApiClient();
-      fetchMock.mockResolvedValue(
-        new Response(JSON.stringify({ enabled: true }), { status: 200 }),
-      );
-
-      await client.enable2FA();
-      expect(fetchMock.mock.calls[0]![1]?.method).toBe('POST');
-
-      fetchMock.mockResolvedValue(
-        new Response(JSON.stringify({ enabled: false }), { status: 200 }),
-      );
-      await client.disable2FA();
-      expect(fetchMock.mock.calls[1]![1]?.method).toBe('POST');
     });
   });
 
@@ -149,7 +136,7 @@ describe('createApiClient', () => {
     it('throws ApiError on failure', async () => {
       const client = createApiClient();
       fetchMock.mockResolvedValue(
-        new Response('fail', { status: 403, statusText: 'Forbidden' }),
+        new Response('fail', { status: 403, statusText: 'Forbidden' })
       );
 
       await expect(client.exportUserData()).rejects.toThrow(ApiError);
@@ -172,7 +159,10 @@ describe('createApiClient', () => {
       const client = createApiClient();
       fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
 
-      await client.reportClientError({ message: 'oops', stack: 'trace' } as never);
+      await client.reportClientError({
+        message: 'oops',
+        stack: 'trace',
+      } as never);
       expect(fetchMock.mock.calls[0]![0]).toBe('/api/client-error');
     });
   });
