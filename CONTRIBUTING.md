@@ -5,7 +5,7 @@ Thanks for helping improve this project. Please follow these guidelines to keep 
 ## Prereqs
 
 - Node ≥24.13.0 (see `.nvmrc`), pnpm ≥11.11.0
-- Wrangler CLI for Workers dev
+- `cf`, Cloudflare's CLI, for Workers dev (installed by `pnpm install`)
 
 ## Setup
 
@@ -44,7 +44,7 @@ If you change public behavior or WebSocket message shapes, update/add Vitest tes
 ## Security & privacy
 
 - Do not log personal health data.
-- Use Wrangler secrets/vars for configuration.
+- Use Worker secrets and `cloudflare/cloudflare.config.ts` for configuration.
 
 ## PR Checklist (copy into description)
 

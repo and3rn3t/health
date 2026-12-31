@@ -14,8 +14,7 @@ export default [
       'node_modules/**',
       'dist/**',
       'dist-worker/**',
-      '.wrangler/**',
-      '.wrangler-test/**',
+      '**/.cloudflare/**',
       'build/**',
       'out/**',
       '.next/**',
@@ -58,8 +57,6 @@ export default [
 
       // Config files (handled separately below)
       'vite.*.config.*',
-      'wrangler.toml',
-      'wrangler.*.toml',
     ],
   },
   js.configs.recommended,

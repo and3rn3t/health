@@ -78,9 +78,7 @@
       "type": "sweetpad",
       "action": "resolve-dependencies",
       "scheme": "Andernet Posture",
-      "problemMatcher": [
-        "$sweetpad-xcodebuild-default"
-      ],
+      "problemMatcher": ["$sweetpad-xcodebuild-default"],
       "label": "sweetpad: resolve-dependencies",
       "detail": "Resolve Swift Package Manager dependencies"
     },
@@ -121,27 +119,21 @@
       "type": "shell",
       "command": "pnpm validate",
       "group": "test",
-      "problemMatcher": [
-        "$tsc"
-      ]
+      "problemMatcher": ["$tsc"]
     },
     {
       "label": "Type Check",
       "type": "shell",
       "command": "pnpm type-check",
       "group": "test",
-      "problemMatcher": [
-        "$tsc"
-      ]
+      "problemMatcher": ["$tsc"]
     },
     {
       "label": "Lint",
       "type": "shell",
       "command": "pnpm lint",
       "group": "test",
-      "problemMatcher": [
-        "$eslint-stylish"
-      ]
+      "problemMatcher": ["$eslint-stylish"]
     },
     {
       "label": "Test",
@@ -166,12 +158,10 @@
       "type": "shell",
       "command": "pnpm test:e2e",
       "group": "test",
-      "problemMatcher": [
-        "$tsc"
-      ]
+      "problemMatcher": ["$tsc"]
     },
     {
-      "label": "Worker Dev (port 8789)",
+      "label": "Worker Dev (port 8787)",
       "type": "shell",
       "command": "pnpm cf:dev",
       "isBackground": true,
@@ -183,23 +173,23 @@
       }
     },
     {
-      "label": "Worker Tail (dev)",
+      "label": "Worker Tail (preview)",
       "type": "shell",
-      "command": "wrangler tail --env development --format pretty",
+      "command": "pnpm cf observability tail --worker health-app-preview",
       "isBackground": true,
       "group": "test"
     },
     {
       "label": "Worker Tail (prod)",
       "type": "shell",
-      "command": "wrangler tail --env production --format pretty",
+      "command": "pnpm cf observability tail --worker health-app-prod",
       "isBackground": true,
       "group": "test"
     },
     {
-      "label": "Deploy Worker (dev)",
+      "label": "Deploy Worker (preview)",
       "type": "shell",
-      "command": "pnpm cf:deploy",
+      "command": "pnpm deploy:preview",
       "group": "build",
       "problemMatcher": []
     },
@@ -215,9 +205,7 @@
       "type": "shell",
       "command": "pnpm build",
       "group": "build",
-      "problemMatcher": [
-        "$tsc"
-      ]
+      "problemMatcher": ["$tsc"]
     },
     {
       "label": "Build Worker",

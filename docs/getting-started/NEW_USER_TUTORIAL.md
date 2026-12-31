@@ -4,7 +4,7 @@ Welcome to VitalSense! This quick "walk me through" guide helps you set up the p
 
 ## What you'll do
 
-- Ensure prerequisites (Node 24.13.0+, pnpm, Git, Wrangler)
+- Ensure prerequisites (Node 24.13.0+, pnpm, Git)
 - Install dependencies and configure environment
 - Start the Worker and verify the health endpoint
 - Run tests
@@ -21,7 +21,7 @@ cp .env.example .env.local   # then edit with your Auth0 credentials
 ## 2) Start development services
 
 - Start the Worker:
-  - Tasks → `wrangler-dev-8789` (runs on <http://127.0.0.1:8789>)
+  - Tasks → `Worker Dev` (runs on <http://127.0.0.1:8787>)
 - Optional WebSocket + Docker services:
   - Tasks → `🐳 Docker: Dev Workflow (no logs)`
 
@@ -40,7 +40,7 @@ cp .env.example .env.local   # then edit with your Auth0 credentials
 
 ## Troubleshooting
 
-- If Wrangler is missing, install globally: `npm i -g wrangler`
+- If `cf` (Cloudflare's CLI) is missing, run `pnpm install`
 - If Docker isn't available, you can skip the WebSocket container and use only the Worker while developing
 - See [Troubleshooting](../TROUBLESHOOTING.md) for more
 

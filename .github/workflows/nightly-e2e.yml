@@ -46,7 +46,7 @@ jobs:
 
       - name: Run E2E tests (${{ matrix.project }})
         env:
-          E2E_USE_WRANGLER: 'true'
+          E2E_USE_WORKER: 'true'
         run: pnpm test:e2e --project=${{ matrix.project }}
 
       - name: Upload Playwright report

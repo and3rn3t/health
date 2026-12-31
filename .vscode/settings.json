@@ -1,271 +1,250 @@
 {
-    "typescript.preferences.quoteStyle": "single",
-    "typescript.updateImportsOnFileMove.enabled": "always",
-    "typescript.preferences.importModuleSpecifier": "relative",
-    "javascript.preferences.quoteStyle": "single",
+  "typescript.preferences.quoteStyle": "single",
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "javascript.preferences.quoteStyle": "single",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
+    "source.organizeImports": "explicit"
+  },
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.rulers": [80, 120],
+  "editor.stickyScroll.enabled": true,
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": false,
+  "editor.linkedEditing": true,
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+  "files.eol": "\n",
+  "files.associations": {
+    "*.tsx": "typescriptreact",
+    "*.ts": "typescript",
+    "*.plist": "xml",
+    "*.toml": "toml",
+    "scripts/node/**/*.js": "javascript",
+    "scripts/**/*.ps1": "powershell",
+    ".env*": "properties"
+  },
+  "emmet.includeLanguages": {
+    "typescript": "html",
+    "typescriptreact": "html"
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/dist-worker": true,
+    "**/.cloudflare": true,
+    "**/coverage": true,
+    "**/build": true,
+    "**/.build": true,
+    "**/Pods": true,
+    "**/DerivedData": true,
+    "**/*.xcuserdata": true,
+    "**/.cache": true,
+    "**/.tsbuildinfo": true,
+    "**/logs": true,
+    "**/*.log": true
+  },
+  "tailwindCSS.includeLanguages": {
+    "typescript": "html",
+    "typescriptreact": "html"
+  },
+  "tailwindCSS.experimental.classRegex": [
+    "clsx\\(([^)]*)\\)",
+    "cn\\(([^)]*)\\)"
+  ],
+  "tailwindCSS.lint.cssConflict": "warning",
+  "tailwindCSS.lint.invalidScreen": "error",
+  "tailwindCSS.lint.invalidVariant": "error",
+  "[powershell]": {
+    "editor.defaultFormatter": "ms-vscode.powershell",
+    "editor.tabSize": 2
+  },
+  "[swift]": {
+    "editor.defaultFormatter": "sweetpad.sweetpad",
     "editor.formatOnSave": true,
+    "editor.tabSize": 4,
     "editor.codeActionsOnSave": {
-        "source.fixAll.eslint": "explicit",
-        "source.organizeImports": "explicit"
+      "source.organizeImports": "explicit"
+    }
+  },
+  "[markdown]": {
+    "editor.wordWrap": "on",
+    "files.trimTrailingWhitespace": false
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "eslint.workingDirectories": [".", "./ios", "./scripts/node"],
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ],
+  "git.autofetch": true,
+  "git.confirmSync": false,
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "terminal.integrated.profiles.osx": {
+    "zsh": {
+      "path": "/bin/zsh",
+      "icon": "heart",
+      "color": "terminal.ansiBlue"
     },
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.rulers": [
-        80,
-        120
-    ],
-    "editor.stickyScroll.enabled": true,
-    "editor.tabSize": 2,
-    "editor.insertSpaces": true,
-    "editor.detectIndentation": false,
-    "editor.linkedEditing": true,
-    "typescript.tsdk": "node_modules/typescript/lib",
-    "typescript.enablePromptUseWorkspaceTsdk": true,
-    "files.trimTrailingWhitespace": true,
-    "files.insertFinalNewline": true,
-    "files.trimFinalNewlines": true,
-    "files.eol": "\n",
-    "files.associations": {
-        "*.tsx": "typescriptreact",
-        "*.ts": "typescript",
-        "*.plist": "xml",
-        "*.toml": "toml",
-        "scripts/node/**/*.js": "javascript",
-        "scripts/**/*.ps1": "powershell",
-        "wrangler.toml": "toml",
-        ".env*": "properties"
+    "Worker Dev": {
+      "path": "/bin/zsh",
+      "icon": "cloud",
+      "color": "terminal.ansiYellow",
+      "args": ["-c", "pnpm cf:dev; exec zsh"]
     },
-    "emmet.includeLanguages": {
-        "typescript": "html",
-        "typescriptreact": "html"
-    },
-    "search.exclude": {
-        "**/node_modules": true,
-        "**/dist": true,
-        "**/dist-worker": true,
-        "**/.wrangler": true,
-        "**/coverage": true,
-        "**/build": true,
-        "**/.build": true,
-        "**/Pods": true,
-        "**/DerivedData": true,
-        "**/*.xcuserdata": true,
-        "**/.cache": true,
-        "**/.tsbuildinfo": true,
-        "**/logs": true,
-        "**/*.log": true
-    },
-    "tailwindCSS.includeLanguages": {
-        "typescript": "html",
-        "typescriptreact": "html"
-    },
-    "tailwindCSS.experimental.classRegex": [
-        "clsx\\(([^)]*)\\)",
-        "cn\\(([^)]*)\\)"
-    ],
-    "tailwindCSS.lint.cssConflict": "warning",
-    "tailwindCSS.lint.invalidScreen": "error",
-    "tailwindCSS.lint.invalidVariant": "error",
-    "[powershell]": {
-        "editor.defaultFormatter": "ms-vscode.powershell",
-        "editor.tabSize": 2
-    },
-    "[swift]": {
-        "editor.defaultFormatter": "sweetpad.sweetpad",
-        "editor.formatOnSave": true,
-        "editor.tabSize": 4,
-        "editor.codeActionsOnSave": {
-            "source.organizeImports": "explicit"
-        }
-    },
-    "[markdown]": {
-        "editor.wordWrap": "on",
-        "files.trimTrailingWhitespace": false
-    },
-    "[json]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
-    },
-    "[jsonc]": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode"
-    },
-    "eslint.workingDirectories": [
-        ".",
-        "./ios",
-        "./scripts/node"
-    ],
-    "eslint.validate": [
-        "javascript",
-        "javascriptreact",
-        "typescript",
-        "typescriptreact"
-    ],
-    "git.autofetch": true,
-    "git.confirmSync": false,
-    "terminal.integrated.defaultProfile.osx": "zsh",
-    "terminal.integrated.profiles.osx": {
-        "zsh": {
-            "path": "/bin/zsh",
-            "icon": "heart",
-            "color": "terminal.ansiBlue"
-        },
-        "Worker Dev": {
-            "path": "/bin/zsh",
-            "icon": "cloud",
-            "color": "terminal.ansiYellow",
-            "args": ["-c", "pnpm cf:dev; exec zsh"]
-        },
-        "Test Watch": {
-            "path": "/bin/zsh",
-            "icon": "beaker",
-            "color": "terminal.ansiGreen",
-            "args": ["-c", "pnpm test -- --watch; exec zsh"]
-        }
-    },
-    "terminal.integrated.env.osx": {
-        "EDITOR": "code --wait",
-        "PAGER": "cat"
-    },
-    "terminal.integrated.commandsToSkipShell": [
-        "workbench.action.terminal.sendSequence"
-    ],
-    "terminal.integrated.enableVisualBell": false,
-    "terminal.integrated.showExitAlert": false,
-    "terminal.integrated.scrollback": 10000,
-    "terminal.integrated.shellIntegration.enabled": true,
-    "terminal.integrated.shellIntegration.decorationsEnabled": "both",
-    "terminal.integrated.shellIntegration.showCommandGuide": true,
-    "terminal.integrated.shellIntegration.suggestEnabled": true,
-    "terminal.integrated.stickyScroll.enabled": true,
-    "terminal.integrated.suggest.enabled": true,
-    "terminal.integrated.suggest.inlineSuggestion": "alwaysOnTop",
-    "terminal.integrated.suggest.showStatusBar": true,
-    "terminal.integrated.shellIntegration.history": 1000,
-    "terminal.integrated.smoothScrolling": true,
-    "terminal.integrated.allowChords": true,
-    "terminal.integrated.tabs.title": "💙 ${process} • ${cwdBasename}",
-    "terminal.integrated.tabs.description": "${workspaceFolderBasename}",
-    "terminal.integrated.copyOnSelection": true,
-    "terminal.integrated.rightClickBehavior": "copyPaste",
-    "terminal.integrated.confirmOnKill": "never",
-    "terminal.integrated.enableMultiLinePasteWarning": "never",
-    "terminal.integrated.gpuAcceleration": "auto",
-    "terminal.integrated.tabs.enabled": true,
+    "Test Watch": {
+      "path": "/bin/zsh",
+      "icon": "beaker",
+      "color": "terminal.ansiGreen",
+      "args": ["-c", "pnpm test -- --watch; exec zsh"]
+    }
+  },
+  "terminal.integrated.env.osx": {
+    "EDITOR": "code --wait",
+    "PAGER": "cat"
+  },
+  "terminal.integrated.commandsToSkipShell": [
+    "workbench.action.terminal.sendSequence"
+  ],
+  "terminal.integrated.enableVisualBell": false,
+  "terminal.integrated.showExitAlert": false,
+  "terminal.integrated.scrollback": 10000,
+  "terminal.integrated.shellIntegration.enabled": true,
+  "terminal.integrated.shellIntegration.decorationsEnabled": "both",
+  "terminal.integrated.shellIntegration.showCommandGuide": true,
+  "terminal.integrated.shellIntegration.suggestEnabled": true,
+  "terminal.integrated.stickyScroll.enabled": true,
+  "terminal.integrated.suggest.enabled": true,
+  "terminal.integrated.suggest.inlineSuggestion": "alwaysOnTop",
+  "terminal.integrated.suggest.showStatusBar": true,
+  "terminal.integrated.shellIntegration.history": 1000,
+  "terminal.integrated.smoothScrolling": true,
+  "terminal.integrated.allowChords": true,
+  "terminal.integrated.tabs.title": "💙 ${process} • ${cwdBasename}",
+  "terminal.integrated.tabs.description": "${workspaceFolderBasename}",
+  "terminal.integrated.copyOnSelection": true,
+  "terminal.integrated.rightClickBehavior": "copyPaste",
+  "terminal.integrated.confirmOnKill": "never",
+  "terminal.integrated.enableMultiLinePasteWarning": "never",
+  "terminal.integrated.gpuAcceleration": "auto",
+  "terminal.integrated.tabs.enabled": true,
 
-    "terminal.integrated.defaultLocation": "view",
-    "terminal.integrated.drawBoldTextInBrightColors": false,
-    "terminal.integrated.minimumContrastRatio": 4.5,
-    "terminal.integrated.unicodeVersion": "11",
-    "workbench.colorCustomizations": {
-      "terminalCommandDecoration.defaultBackground": "#2563eb",
-      "terminalCommandDecoration.defaultForeground": "#ffffff",
-      "terminalCommandDecoration.successBackground": "#10b981",
-      "terminalCommandDecoration.successForeground": "#0b2a1f",
-      "terminalCommandDecoration.errorBackground": "#ef4444",
-      "terminalCommandDecoration.errorForeground": "#ffffff"
-    },
-    "powershell.codeFormatting.preset": "OTBS",
-    "powershell.codeFormatting.useConstantStrings": true,
-    "powershell.codeFormatting.useCorrectCasing": true,
-    "powershell.integratedConsole.showOnStartup": false,
-    "powershell.debugging.createTemporaryIntegratedConsole": true,
-    "powershell.scriptAnalysis.enable": true,
-    "powershell.scriptAnalysis.settingsPath": ".vscode/PSScriptAnalyzerSettings.psd1",
+  "terminal.integrated.defaultLocation": "view",
+  "terminal.integrated.drawBoldTextInBrightColors": false,
+  "terminal.integrated.minimumContrastRatio": 4.5,
+  "terminal.integrated.unicodeVersion": "11",
+  "workbench.colorCustomizations": {
+    "terminalCommandDecoration.defaultBackground": "#2563eb",
+    "terminalCommandDecoration.defaultForeground": "#ffffff",
+    "terminalCommandDecoration.successBackground": "#10b981",
+    "terminalCommandDecoration.successForeground": "#0b2a1f",
+    "terminalCommandDecoration.errorBackground": "#ef4444",
+    "terminalCommandDecoration.errorForeground": "#ffffff"
+  },
+  "powershell.codeFormatting.preset": "OTBS",
+  "powershell.codeFormatting.useConstantStrings": true,
+  "powershell.codeFormatting.useCorrectCasing": true,
+  "powershell.integratedConsole.showOnStartup": false,
+  "powershell.debugging.createTemporaryIntegratedConsole": true,
+  "powershell.scriptAnalysis.enable": true,
+  "powershell.scriptAnalysis.settingsPath": ".vscode/PSScriptAnalyzerSettings.psd1",
 
-    "powershell.codeFormatting.alignPropertyValuePairs": true,
-    "task.verboseLogging": true,
-    "task.allowAutomaticTasks": "on",
-    "task.reconnection": true,
-    "breadcrumbs.enabled": true,
-    "problems.decorations.enabled": true,
-    "problems.showCurrentInStatus": true,
-    "problems.sortOrder": "severity",
-    "sonarlint.rules": {
-        "typescript:S6478": "off",
-        "typescript:S1774": "off",
-        "css:S6803": "off",
-        "typescript:S6596": "off",
-        "typescript:S3504": "on"
-    },
-    "sonarlint.focusOnNewCode": true,
-    "sonarlint.verboseLogging": false,
-    "testing.coverageGutterEnabled": true,
-    "github.copilot.enable": {
-        "*": true,
-        "yaml": true,
-        "plaintext": true,
-        "markdown": true,
-        "powershell": true,
-        "jsonc": true,
-        "shellscript": true
-    },
-    "github.copilot.editor.enableCodeActions": true,
-    "github.copilot.chat.localeOverride": "en",
-    "github.copilot.advanced": {
-        "debug.overrideEngine": "codex",
-        "debug.testOverrideProxyUrl": "",
-        "debug.overrideProxyUrl": ""
-    },
-    "typescript.suggest.autoImports": true,
-    "typescript.suggest.completeFunctionCalls": true,
-    "typescript.suggest.includeAutomaticOptionalChainCompletions": true,
-    "task.quickOpen.history": 10,
-    "task.quickOpen.detail": true,
-    "task.quickOpen.skip": false,
-    "terminal.integrated.enablePersistentSessions": true,
-    "terminal.integrated.persistentSessionReviveProcess": "onExitAndWindowClose",
-    "files.watcherExclude": {
-        "**/node_modules/**": true,
-        "**/.git/objects/**": true,
-        "**/.git/subtree-cache/**": true,
-        "**/dist/**": true,
-        "**/dist-worker/**": true,
-        "**/.wrangler/**": true
-    },
-    "[dockerfile]": {
-        "editor.defaultFormatter": "ms-azuretools.vscode-containers"
-    },
-    "sonarlint.connectedMode.project": {
-      "connectionId": "and3rn3t",
-      "projectKey": "and3rn3t_health"
-    },
-    "triggerTaskOnSave.tasks": {
-        "sweetpad: build": [
-            "**/*.swift"
-        ]
-    },
-    "triggerTaskOnSave.on": true,
-    "triggerTaskOnSave.showNotifications": false,
-    "triggerTaskOnSave.restart": true,
-    "triggerTaskOnSave.delay": 1000,
-    "triggerTaskOnSave.resultIndicatorResetTimeout": 5,
-    "sweetpad.format.args": [
-        "--in-place",
-        "--configuration",
-        ".vscode/.swift-format",
-        "${file}"
-    ],
-    "sweetpad.workspacePath": "ios/Andernet-Posture/Andernet Posture.xcodeproj/project.xcworkspace",
-    "sweetpad.build.args": ["-skipMacroValidation"],
-    "sweetpad.build.derivedDataPath": ".build/DerivedData",
-    "lldb.library": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB",
-    "todo-tree.general.tags": [
-        "TODO",
-        "FIXME",
-        "HACK",
-        "BUG",
-        "PERF"
-    ],
-    "todo-tree.filtering.excludeGlobs": [
-        "**/node_modules/**",
-        "**/dist/**",
-        "**/dist-worker/**",
-        "**/coverage/**",
-        "**/DerivedData/**"
-    ],
-    "errorLens.excludeBySource": [
-        "cSpell"
-    ],
-    "errorLens.enabledDiagnosticLevels": [
-        "error",
-        "warning"
-    ]
+  "powershell.codeFormatting.alignPropertyValuePairs": true,
+  "task.verboseLogging": true,
+  "task.allowAutomaticTasks": "on",
+  "task.reconnection": true,
+  "breadcrumbs.enabled": true,
+  "problems.decorations.enabled": true,
+  "problems.showCurrentInStatus": true,
+  "problems.sortOrder": "severity",
+  "sonarlint.rules": {
+    "typescript:S6478": "off",
+    "typescript:S1774": "off",
+    "css:S6803": "off",
+    "typescript:S6596": "off",
+    "typescript:S3504": "on"
+  },
+  "sonarlint.focusOnNewCode": true,
+  "sonarlint.verboseLogging": false,
+  "testing.coverageGutterEnabled": true,
+  "github.copilot.enable": {
+    "*": true,
+    "yaml": true,
+    "plaintext": true,
+    "markdown": true,
+    "powershell": true,
+    "jsonc": true,
+    "shellscript": true
+  },
+  "github.copilot.editor.enableCodeActions": true,
+  "github.copilot.chat.localeOverride": "en",
+  "github.copilot.advanced": {
+    "debug.overrideEngine": "codex",
+    "debug.testOverrideProxyUrl": "",
+    "debug.overrideProxyUrl": ""
+  },
+  "typescript.suggest.autoImports": true,
+  "typescript.suggest.completeFunctionCalls": true,
+  "typescript.suggest.includeAutomaticOptionalChainCompletions": true,
+  "task.quickOpen.history": 10,
+  "task.quickOpen.detail": true,
+  "task.quickOpen.skip": false,
+  "terminal.integrated.enablePersistentSessions": true,
+  "terminal.integrated.persistentSessionReviveProcess": "onExitAndWindowClose",
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/dist/**": true,
+    "**/dist-worker/**": true,
+    "**/.cloudflare/**": true
+  },
+  "[dockerfile]": {
+    "editor.defaultFormatter": "ms-azuretools.vscode-containers"
+  },
+  "sonarlint.connectedMode.project": {
+    "connectionId": "and3rn3t",
+    "projectKey": "and3rn3t_health"
+  },
+  "triggerTaskOnSave.tasks": {
+    "sweetpad: build": ["**/*.swift"]
+  },
+  "triggerTaskOnSave.on": true,
+  "triggerTaskOnSave.showNotifications": false,
+  "triggerTaskOnSave.restart": true,
+  "triggerTaskOnSave.delay": 1000,
+  "triggerTaskOnSave.resultIndicatorResetTimeout": 5,
+  "sweetpad.format.args": [
+    "--in-place",
+    "--configuration",
+    ".vscode/.swift-format",
+    "${file}"
+  ],
+  "sweetpad.workspacePath": "ios/Andernet-Posture/Andernet Posture.xcodeproj/project.xcworkspace",
+  "sweetpad.build.args": ["-skipMacroValidation"],
+  "sweetpad.build.derivedDataPath": ".build/DerivedData",
+  "lldb.library": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB",
+  "todo-tree.general.tags": ["TODO", "FIXME", "HACK", "BUG", "PERF"],
+  "todo-tree.filtering.excludeGlobs": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/dist-worker/**",
+    "**/coverage/**",
+    "**/DerivedData/**"
+  ],
+  "errorLens.excludeBySource": ["cSpell"],
+  "errorLens.enabledDiagnosticLevels": ["error", "warning"]
 }

@@ -20,7 +20,7 @@ This guide walks you through deploying VitalSense to production with comprehensi
 2. **Domain** configured in Cloudflare (andernet.dev)
 3. **Auth0 Production Tenant** set up
 4. **Node.js 22.21.1+** and **pnpm 10.16+** installed
-5. **Wrangler CLI** authenticated
+5. **`cf`** (Cloudflare's CLI) signed in: `pnpm cf auth login`
 
 ## 🚀 Quick Start (15 Minutes)
 
@@ -39,13 +39,13 @@ curl https://health.andernet.dev/health
 
 ```bash
 # Set up Auth0 production secrets
-wrangler secret put AUTH0_CLIENT_SECRET --env production
+pnpm cf workers secrets update AUTH0_CLIENT_SECRET --worker health-app-prod --type secret_text
 # Enter your Auth0 production client secret
 
-wrangler secret put DEVICE_JWT_SECRET --env production
+pnpm cf workers secrets update DEVICE_JWT_SECRET --worker health-app-prod --type secret_text
 # Enter a secure JWT secret (32+ characters)
 
-wrangler secret put ENCRYPTION_KEY --env production
+pnpm cf workers secrets update ENCRYPTION_KEY --worker health-app-prod --type secret_text
 # Enter a secure encryption key (32+ characters)
 ```
 
@@ -304,15 +304,15 @@ ORDER BY avg_response_time DESC
 2. **Analytics Not Recording**
 
    ```bash
-   # Verify datasets exist
-   wrangler analytics-engine list-datasets --env production
+   # See that the three datasets are listed with the Worker's bindings
+   pnpm cf deploy --mode production --dry-run
    ```
 
 3. **High Error Rates**
 
    ```bash
    # Check Worker logs
-   wrangler tail --env production
+   pnpm cf observability tail --worker health-app-prod
    ```
 
 ### Performance Optimization
@@ -382,7 +382,7 @@ Your production deployment is successful when:
 
 ## 🔐 Security Checklist
 
-- [ ] All secrets stored in Wrangler secrets (not environment variables)
+- [ ] All secrets stored as Worker secrets (not environment variables)
 - [ ] WAF rules configured and tested
 - [ ] Rate limiting active on all API endpoints
 - [ ] HTTPS enforced with HSTS

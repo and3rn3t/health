@@ -14,5 +14,5 @@ ios/ @and3rn3t
 
 # Security-sensitive files
 SECURITY.md @and3rn3t
-wrangler.toml @and3rn3t
+/cloudflare/ @and3rn3t
 docs/security/ @and3rn3t
