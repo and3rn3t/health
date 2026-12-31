@@ -164,7 +164,7 @@ route.get('/api/_ratelimit', async (c) => {
   if (!c.env.ENVIRONMENT || c.env.ENVIRONMENT === 'production')
     return c.json({ error: 'not_available' }, 404);
   const key =
-    new URL(c.req.url).searchParams.get('key') || deriveRateLimitKey(c);
+    new URL(c.req.url).searchParams.get('key') || (await deriveRateLimitKey(c));
   try {
     if (!c.env.RATE_LIMITER) return c.json({ error: 'no_rate_limiter' }, 500);
     const id = c.env.RATE_LIMITER.idFromName(key);

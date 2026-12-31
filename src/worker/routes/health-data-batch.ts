@@ -6,15 +6,20 @@
  *  POST /api/health-data/batch
  */
 import { HealthDataProcessor } from '@/lib/enhancedHealthProcessor';
-import { getTtlSecondsForType } from '@/lib/retention';
-import { encryptJSON, getAesKey, writeAudit } from '@/lib/security';
+import { writeAudit } from '@/lib/security';
 import {
   healthMetricBatchSchema,
   healthMetricSchema,
   type ProcessedHealthData,
 } from '@/schemas/health';
 import { Hono } from 'hono';
-import { deriveRateLimitKey, log, rateLimitDO } from '../helpers';
+import { storeRecord } from '../healthRecords';
+import {
+  deriveRateLimitKey,
+  getVerifiedAuthSub,
+  log,
+  rateLimitDO,
+} from '../helpers';
 import type { Env } from '../types';
 import { getHistoricalData } from './health-data-analytics';
 
@@ -25,7 +30,7 @@ const route = new Hono<{ Bindings: Env }>();
 // ---------------------------------------------------------------------------
 
 route.post('/api/health-data/process', async (c) => {
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `hd-process:${rlKey}`, 60)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -41,26 +46,15 @@ route.post('/api/health-data/process', async (c) => {
       400
     );
   }
+  const sub = await getVerifiedAuthSub(c);
+  if (!sub) return c.json({ error: 'unauthorized' }, 401);
   try {
-    const historicalData = await getHistoricalData(
-      c,
-      parsed.data.type,
-      parsed.data.userId
-    );
+    const historicalData = await getHistoricalData(c, parsed.data.type, sub);
     const processedData = await HealthDataProcessor.processHealthMetric(
-      parsed.data,
+      { ...parsed.data, userId: sub },
       historicalData
     );
-    const kv = c.env.HEALTH_KV;
-    if (kv) {
-      const key = `health:${processedData.type}:${processedData.processedAt}`;
-      const encKey = c.env.ENC_KEY ? await getAesKey(c.env.ENC_KEY) : null;
-      const payload = encKey
-        ? await encryptJSON(encKey, processedData)
-        : JSON.stringify(processedData);
-      const ttl = getTtlSecondsForType(processedData.type, c.env.ENVIRONMENT);
-      await kv.put(key, payload, { expirationTtl: ttl });
-    }
+    await storeRecord(c.env, sub, processedData);
     const corr = c.res.headers.get('X-Correlation-Id') || '';
     await writeAudit(c.env as unknown as Parameters<typeof writeAudit>[0], {
       type: 'health_data_processed',
@@ -99,7 +93,7 @@ route.post('/api/health-data/process', async (c) => {
 
 // Process batch of health metrics
 route.post('/api/health-data/batch', async (c) => {
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `hd-batch:${rlKey}`, 20)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -115,31 +109,17 @@ route.post('/api/health-data/batch', async (c) => {
       400
     );
   }
+  const sub = await getVerifiedAuthSub(c);
+  if (!sub) return c.json({ error: 'unauthorized' }, 401);
   try {
     const results = await Promise.allSettled(
       parsed.data.metrics.map(async (metric) => {
-        const historicalData = await getHistoricalData(
-          c,
-          metric.type,
-          metric.userId
-        );
+        const historicalData = await getHistoricalData(c, metric.type, sub);
         const processedData = await HealthDataProcessor.processHealthMetric(
-          metric,
+          { ...metric, userId: sub },
           historicalData
         );
-        const kv = c.env.HEALTH_KV;
-        if (kv) {
-          const key = `health:${processedData.type}:${processedData.processedAt}`;
-          const encKey = c.env.ENC_KEY ? await getAesKey(c.env.ENC_KEY) : null;
-          const payload = encKey
-            ? await encryptJSON(encKey, processedData)
-            : JSON.stringify(processedData);
-          const ttl = getTtlSecondsForType(
-            processedData.type,
-            c.env.ENVIRONMENT
-          );
-          await kv.put(key, payload, { expirationTtl: ttl });
-        }
+        await storeRecord(c.env, sub, processedData);
         return processedData;
       })
     );

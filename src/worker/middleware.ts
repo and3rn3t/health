@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import {
+  clientAddress,
   corsHeaders,
   deriveRateLimitKey,
   getAuthSub,
@@ -192,13 +193,16 @@ export function registerMiddleware(app: Hono<{ Bindings: Env }>) {
         pathname === '/api/ws-live-enabled' ||
         pathname.startsWith('/api/docs'));
 
-    const key = deriveRateLimitKey(c);
-    if (!(await rateLimitDO(c, key)))
+    // Before the token is checked, because checking one costs time and can fetch keys
+    if (!(await rateLimitDO(c, `address:${clientAddress(c)}`, 300)))
       return c.json({ error: 'rate_limited' }, 429);
 
     if (!publicInfo && !(await requireAuth(c))) {
       return c.json({ error: 'unauthorized' }, 401);
     }
+
+    if (!(await rateLimitDO(c, await deriveRateLimitKey(c))))
+      return c.json({ error: 'rate_limited' }, 429);
     await next();
 
     // API responses must never be cached by browsers or intermediaries

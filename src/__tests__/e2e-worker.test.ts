@@ -1,6 +1,9 @@
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+// Not signed: only production checks the signature
+const AUTHORIZATION = `Bearer x.${btoa(JSON.stringify({ sub: 'test-user' }))}.x`; // gitguardian:ignore
+
 // E2E against built worker bundle with minimal bindings
 describe('Worker E2E (Miniflare)', () => {
   let mf: Miniflare;
@@ -84,6 +87,7 @@ describe('Worker E2E (Miniflare)', () => {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        Authorization: AUTHORIZATION,
         Origin: 'https://allowed.test',
       },
       body: JSON.stringify(payload),
@@ -100,7 +104,10 @@ describe('Worker E2E (Miniflare)', () => {
     const listRes = await mf.dispatchFetch(
       'http://localhost/api/health-data?metric=heart_rate',
       {
-        headers: { Origin: 'https://allowed.test' },
+        headers: {
+          Authorization: AUTHORIZATION,
+          Origin: 'https://allowed.test',
+        },
       }
     );
     expect(listRes.status).toBe(200);
