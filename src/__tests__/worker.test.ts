@@ -52,7 +52,10 @@ describe('worker: core routes and middleware', () => {
     };
     const req = new Request('https://x.test/api/health-data', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer fake.${btoa(JSON.stringify({ sub: 'test-user' }))}.nosig`, // gitguardian:ignore
+      },
       body: JSON.stringify(payload),
     });
     const res = await app.fetch(req, env);
@@ -143,7 +146,7 @@ describe('worker: core routes and middleware', () => {
     expect(body.ok).toBe(true);
     expect(puts.length).toBe(1);
     const { key, value, ttl } = puts[0]!;
-    expect(key).toContain(`health:${payload.type}`);
+    expect(key).toContain(`health:test-user:${payload.type}:`);
     // TTL capped in non-production (<= 2 days)
     expect(typeof ttl).toBe('number');
     expect((ttl as number) <= 2 * 24 * 60 * 60).toBe(true);

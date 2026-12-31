@@ -1,9 +1,5 @@
 import type { Context } from 'hono';
-import {
-  decodeJwtPayload,
-  log,
-  verifyJwtWithJwks,
-} from '@/lib/security';
+import { decodeJwtPayload, log, verifyJwtWithJwks } from '@/lib/security';
 import { z } from 'zod/v3';
 import type { Env } from './types';
 
@@ -74,11 +70,15 @@ async function rateLimitKV(
       last: now,
     };
     if (record.tokens <= 0) {
-      await kv.put(kvKey, JSON.stringify(record), { expirationTtl: Math.ceil(intervalMs / 1000) * 2 });
+      await kv.put(kvKey, JSON.stringify(record), {
+        expirationTtl: Math.ceil(intervalMs / 1000) * 2,
+      });
       return false;
     }
     record.tokens -= 1;
-    await kv.put(kvKey, JSON.stringify(record), { expirationTtl: Math.ceil(intervalMs / 1000) * 2 });
+    await kv.put(kvKey, JSON.stringify(record), {
+      expirationTtl: Math.ceil(intervalMs / 1000) * 2,
+    });
     return true;
   } catch {
     return rateLimit(key, limit, intervalMs);
@@ -92,7 +92,8 @@ export async function rateLimitDO(
   intervalMs = 60_000
 ): Promise<boolean> {
   try {
-    if (!c.env.RATE_LIMITER) return rateLimitKV(c.env.HEALTH_KV, key, limit, intervalMs);
+    if (!c.env.RATE_LIMITER)
+      return rateLimitKV(c.env.HEALTH_KV, key, limit, intervalMs);
     const id = c.env.RATE_LIMITER.idFromName(key);
     const stub = c.env.RATE_LIMITER.get(id);
     const u = new URL('https://do.local/consume');
@@ -119,13 +120,15 @@ export async function rateLimitDO(
 // Auth helpers
 // ---------------------------------------------------------------------------
 
-export function deriveRateLimitKey(c: Context<{ Bindings: Env }>): string {
-  const auth = c.req.header('Authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  const sub = token
-    ? (decodeJwtPayload(token)?.sub as string | undefined)
-    : undefined;
-  return sub || c.req.header('CF-Connecting-IP') || 'anon';
+/** Whose requests to count together: the signed-in user, or else the network address. */
+export async function deriveRateLimitKey(
+  c: Context<{ Bindings: Env }>
+): Promise<string> {
+  return (await getVerifiedAuthSub(c)) || clientAddress(c);
+}
+
+export function clientAddress(c: Context<{ Bindings: Env }>): string {
+  return c.req.header('CF-Connecting-IP') || 'anon';
 }
 
 export function getAuthSub(c: Context<{ Bindings: Env }>): string | null {
@@ -186,7 +189,7 @@ export async function getVerifiedAuthSub(
       aud: c.env.API_AUD,
       jwksUrl,
     });
-    const sub = result.ok ? (result.sub as string) ?? null : null;
+    const sub = result.ok ? ((result.sub as string) ?? null) : null;
     verifiedSubCache.set(c.req.raw, sub);
     return sub;
   } catch {
@@ -270,7 +273,12 @@ export function shouldSampleWithKey(
 export function getAnalyticsDataset(
   env: Env
 ): AnalyticsEngineDataset | undefined {
-  return env.ANALYTICS || env.HEALTH_ANALYTICS || env.PERFORMANCE_ANALYTICS || env.SECURITY_ANALYTICS;
+  return (
+    env.ANALYTICS ||
+    env.HEALTH_ANALYTICS ||
+    env.PERFORMANCE_ANALYTICS ||
+    env.SECURITY_ANALYTICS
+  );
 }
 
 export async function pushAnalytics(

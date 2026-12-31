@@ -29,7 +29,7 @@ export type KVNamespaceLite = {
   delete: (key: string) => Promise<void>;
 };
 
-// Purge old health data based on TTL inferred from key format: health:{type}:{iso}
+// Purge old health data based on TTL inferred from key format: health:{user}:{type}:{iso}:{id}
 export async function purgeOldHealthData(
   env: { ENVIRONMENT?: string },
   kv: KVNamespaceLite,
@@ -44,9 +44,9 @@ export async function purgeOldHealthData(
   for (const k of listing.keys) {
     scanned += 1;
     const parts = k.name.split(':');
-    if (parts.length < 3) continue;
-    const type = parts[1]!;
-    const iso = parts.slice(2).join(':');
+    if (parts.length < 5) continue;
+    const type = parts[2]!;
+    const iso = parts.slice(3, -1).join(':');
     const ttlSec = getTtlSecondsForType(type, env.ENVIRONMENT);
     const ts = Date.parse(iso);
     if (!Number.isFinite(ts)) continue;

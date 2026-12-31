@@ -39,7 +39,7 @@ const route = new Hono<{ Bindings: Env }>();
 route.post('/api/live/gait', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `gait:${rlKey}`, 120)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -54,10 +54,10 @@ route.post('/api/live/gait', async (c) => {
       { error: 'validation_error', details: parsed.error.flatten() },
       400
     );
-  const data = { ...parsed.data, userId: parsed.data.userId || sub };
+  const data = { ...parsed.data, userId: sub };
   const kv = c.env.HEALTH_KV;
   if (kv) {
-    const key = `live:gait:${data.userId || 'anon'}:${data.capturedAt}`;
+    const key = `live:gait:${sub}:${data.capturedAt}`;
     try {
       await kv.put(key, JSON.stringify(data), { expirationTtl: 3600 });
     } catch (e) {
@@ -86,7 +86,7 @@ route.post('/api/live/gait', async (c) => {
 route.post('/api/live/gait/batch', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `gait-batch:${rlKey}`, 30)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -138,7 +138,7 @@ route.post('/api/live/gait/batch', async (c) => {
 route.post('/api/live/balance/progress', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `balance:${rlKey}`, 120)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -153,7 +153,7 @@ route.post('/api/live/balance/progress', async (c) => {
       { error: 'validation_error', details: parsed.error.flatten() },
       400
     );
-  const data = { ...parsed.data, userId: parsed.data.userId || sub };
+  const data = { ...parsed.data, userId: sub };
   if (shouldSample(c))
     log.info('balance_progress', {
       capturedAt: data.capturedAt,
@@ -177,7 +177,7 @@ route.post('/api/live/balance/progress', async (c) => {
 route.post('/api/live/balance/result', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const rlKey = deriveRateLimitKey(c);
+  const rlKey = await deriveRateLimitKey(c);
   if (!(await rateLimitDO(c, `balance-result:${rlKey}`, 30)))
     return c.json({ error: 'rate_limited' }, 429);
   let body: unknown;
@@ -192,10 +192,10 @@ route.post('/api/live/balance/result', async (c) => {
       { error: 'validation_error', details: parsed.error.flatten() },
       400
     );
-  const data = { ...parsed.data, userId: parsed.data.userId || sub };
+  const data = { ...parsed.data, userId: sub };
   const kv = c.env.HEALTH_KV;
   if (kv) {
-    const key = `live:balance_result:${data.userId || 'anon'}:${data.capturedAt}`;
+    const key = `live:balance_result:${sub}:${data.capturedAt}`;
     try {
       await kv.put(key, JSON.stringify(data), {
         expirationTtl: 7 * 24 * 3600,

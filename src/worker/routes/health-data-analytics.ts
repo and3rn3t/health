@@ -14,10 +14,8 @@ import {
   processedHealthDataSchema,
   type ProcessedHealthData,
 } from '@/schemas/health';
-import {
-  getVerifiedAuthSub,
-  log,
-} from '../helpers';
+import { recordPrefix } from '../healthRecords';
+import { getVerifiedAuthSub, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -53,8 +51,7 @@ async function fetchUserHealthData(
   if (!kv || typeof kv.list !== 'function' || typeof kv.get !== 'function') {
     return [];
   }
-  const prefix = 'health:';
-  const listing = await kv.list({ prefix, limit: 100 });
+  const listing = await kv.list({ prefix: recordPrefix(userId), limit: 100 });
 
   // Batch KV reads with concurrency limit to avoid N+1 pattern
   const CONCURRENCY = 5;
@@ -97,8 +94,10 @@ export async function getHistoricalData(
   )
     return [];
   try {
-    const prefix = `health:${metricType}:`;
-    const listing = await kv.list({ prefix, limit: 30 });
+    const listing = await kv.list({
+      prefix: recordPrefix(userId, metricType),
+      limit: 30,
+    });
     const encKeyB64 = c.env.ENC_KEY;
     const keyObj = encKeyB64 ? await getAesKey(encKeyB64) : null;
 
@@ -115,14 +114,18 @@ export async function getHistoricalData(
           if (!objUnknown) return null;
           const parsedRow = processedHealthDataSchema.safeParse(objUnknown);
           if (!parsedRow.success) return null;
-          return parsedRow.data.source.userId === userId ? parsedRow.data : null;
+          return parsedRow.data.source.userId === userId
+            ? parsedRow.data
+            : null;
         })
       );
       for (const r of results) {
         allResults.push(r.status === 'fulfilled' ? r.value : null);
       }
     }
-    const historicalData = allResults.filter((v): v is ProcessedHealthData => v !== null);
+    const historicalData = allResults.filter(
+      (v): v is ProcessedHealthData => v !== null
+    );
     return historicalData.sort(
       (a, b) =>
         new Date(b.processedAt).getTime() - new Date(a.processedAt).getTime()
@@ -139,13 +142,18 @@ export async function getHistoricalData(
 function accumulateMetric(
   d: ProcessedHealthData,
   acc: {
-    last24h: number; last7d: number;
-    healthScoreSum: number; healthScoreCount: number;
-    criticalAlerts: number; warningAlerts: number;
+    last24h: number;
+    last7d: number;
+    healthScoreSum: number;
+    healthScoreCount: number;
+    criticalAlerts: number;
+    warningAlerts: number;
     fallRisk: Record<string, number>;
     metricTypeSet: Set<string>;
-    dqSum: number; dqCount: number;
-    latestTime: number; latestProcessedAt: string | null;
+    dqSum: number;
+    dqCount: number;
+    latestTime: number;
+    latestProcessedAt: string | null;
   },
   now: number
 ) {
@@ -159,12 +167,16 @@ function accumulateMetric(
   }
   if (d.alert?.level === 'critical') acc.criticalAlerts++;
   else if (d.alert?.level === 'warning') acc.warningAlerts++;
-  if (d.fallRisk && d.fallRisk in acc.fallRisk) acc.fallRisk[d.fallRisk] = (acc.fallRisk[d.fallRisk] ?? 0) + 1;
+  if (d.fallRisk && d.fallRisk in acc.fallRisk)
+    acc.fallRisk[d.fallRisk] = (acc.fallRisk[d.fallRisk] ?? 0) + 1;
   acc.metricTypeSet.add(d.type);
   if (d.dataQuality) {
     acc.dqSum +=
-      (d.dataQuality.completeness + d.dataQuality.accuracy +
-       d.dataQuality.timeliness + d.dataQuality.consistency) / 4;
+      (d.dataQuality.completeness +
+        d.dataQuality.accuracy +
+        d.dataQuality.timeliness +
+        d.dataQuality.consistency) /
+      4;
     acc.dqCount++;
   }
   const t = new Date(d.processedAt).getTime();
@@ -177,13 +189,21 @@ function accumulateMetric(
 function calculateHealthAnalytics(data: ProcessedHealthData[]) {
   const now = Date.now();
   const acc = {
-    last24h: 0, last7d: 0,
-    healthScoreSum: 0, healthScoreCount: 0,
-    criticalAlerts: 0, warningAlerts: 0,
-    fallRisk: { low: 0, moderate: 0, high: 0, critical: 0 } as Record<string, number>,
+    last24h: 0,
+    last7d: 0,
+    healthScoreSum: 0,
+    healthScoreCount: 0,
+    criticalAlerts: 0,
+    warningAlerts: 0,
+    fallRisk: { low: 0, moderate: 0, high: 0, critical: 0 } as Record<
+      string,
+      number
+    >,
     metricTypeSet: new Set<string>(),
-    dqSum: 0, dqCount: 0,
-    latestTime: 0, latestProcessedAt: null as string | null,
+    dqSum: 0,
+    dqCount: 0,
+    latestTime: 0,
+    latestProcessedAt: null as string | null,
   };
 
   for (const d of data) accumulateMetric(d, acc, now);
@@ -226,18 +246,18 @@ route.get('/api/health-data/analytics/:userId', async (c) => {
     const isDemoRequest =
       referer.includes('/demo') || c.req.header('X-Demo-Mode') === 'true';
     if (isDemoRequest && userId === 'demo-user-vitalsense') {
-    const demoAnalytics = {
-      totalDataPoints: 42,
-      last24Hours: 8,
-      last7Days: 42,
-      averageHealthScore: 87.5,
-      alerts: { critical: 0, warning: 1, total: 1 },
-      fallRiskDistribution: { low: 40, moderate: 2, high: 0, critical: 0 },
-      metricTypes: ['heart_rate', 'steps', 'sleep', 'blood_pressure'],
-      dataQualityScore: 94.2,
-      lastUpdated: new Date().toISOString(),
-    };
-    return c.json({ ok: true, analytics: demoAnalytics });
+      const demoAnalytics = {
+        totalDataPoints: 42,
+        last24Hours: 8,
+        last7Days: 42,
+        averageHealthScore: 87.5,
+        alerts: { critical: 0, warning: 1, total: 1 },
+        fallRiskDistribution: { low: 40, moderate: 2, high: 0, critical: 0 },
+        metricTypes: ['heart_rate', 'steps', 'sleep', 'blood_pressure'],
+        dataQualityScore: 94.2,
+        lastUpdated: new Date().toISOString(),
+      };
+      return c.json({ ok: true, analytics: demoAnalytics });
     }
   }
 
@@ -262,7 +282,6 @@ route.get('/api/health-data/analytics/:userId', async (c) => {
   } catch (error) {
     log.error('Analytics calculation failed', {
       error: (error as Error).message,
-      userId,
     });
     return c.json({ error: 'analytics_failed' }, 500);
   }

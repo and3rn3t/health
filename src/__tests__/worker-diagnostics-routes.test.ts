@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../worker';
 
 const ASSETS_404 = {
-  fetch: async (_req: Request) =>
-    new Response('not found', { status: 404 }),
+  fetch: async (_req: Request) => new Response('not found', { status: 404 }),
 };
 
 function makeEnv(overrides: Record<string, unknown> = {}) {
@@ -38,7 +37,7 @@ describe('worker: diagnostics routes', () => {
     it(`${method} ${path} is unreachable in production`, async () => {
       const res = await app.fetch(
         new Request(`https://x.test${path}`, { method }),
-        makeEnv({ ENVIRONMENT: 'production' }),
+        makeEnv({ ENVIRONMENT: 'production' })
       );
       // In production, auth middleware (401) may reject before route-level 404
       expect([401, 404]).toContain(res.status);
@@ -52,7 +51,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_selftest returns ok in development', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_selftest'),
-      makeEnv({ ENC_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' }),
+      makeEnv({ ENC_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -66,7 +65,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_selftest reports no_key when ENC_KEY is missing', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_selftest'),
-      makeEnv({ ENC_KEY: undefined }),
+      makeEnv({ ENC_KEY: undefined })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -85,7 +84,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_error throws intentional error in development', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_error'),
-      makeEnv(),
+      makeEnv()
     );
     // Worker global error handler should catch and return 500
     expect(res.status).toBe(500);
@@ -101,7 +100,7 @@ describe('worker: diagnostics routes', () => {
       new Request('https://x.test/api/_analytics_ping'),
       makeEnv({
         ANALYTICS: { writeDataPoint },
-      }),
+      })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -117,7 +116,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_analytics_ping works without analytics binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_analytics_ping'),
-      makeEnv(),
+      makeEnv()
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; dataset: string | null };
@@ -132,7 +131,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_diagnostics returns snapshot in development', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_diagnostics'),
-      makeEnv(),
+      makeEnv()
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -163,7 +162,7 @@ describe('worker: diagnostics routes', () => {
         HEALTH_STORAGE: { put: vi.fn(), get: vi.fn(), list: vi.fn() },
         RATE_LIMITER: { idFromName: vi.fn(), get: vi.fn() },
         HEALTH_ANALYTICS: { writeDataPoint: vi.fn() },
-      }),
+      })
     );
     const json = (await res.json()) as {
       hasKV: boolean;
@@ -184,7 +183,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_ratelimit returns error when no rate limiter binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_ratelimit'),
-      makeEnv({ RATE_LIMITER: undefined }),
+      makeEnv({ RATE_LIMITER: undefined })
     );
     expect(res.status).toBe(500);
     const json = (await res.json()) as { error: string };
@@ -196,9 +195,7 @@ describe('worker: diagnostics routes', () => {
       headers: { 'content-type': 'application/json' },
     });
     // Use DO binding for both the middleware and the probe to avoid in-memory bucket exhaustion
-    const consumeResp = new Response(JSON.stringify({ ok: true }), {
-      headers: { 'content-type': 'application/json' },
-    });
+    const consumeResp = () => Response.json({ ok: true });
     const res = await app.fetch(
       new Request('https://x.test/api/_ratelimit?key=test-key', {
         headers: { 'CF-Connecting-IP': 'rl-probe-test' },
@@ -211,11 +208,11 @@ describe('worker: diagnostics routes', () => {
               const url = typeof req === 'string' ? req : req.url;
               // Middleware /consume vs probe /consume?probe=1
               if (url.includes('probe=1')) return doResp;
-              return consumeResp;
+              return consumeResp();
             },
           }),
         },
-      }),
+      })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -235,7 +232,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_audit returns error when no storage binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_audit'),
-      makeEnv({ HEALTH_STORAGE: undefined }),
+      makeEnv({ HEALTH_STORAGE: undefined })
     );
     expect(res.status).toBe(500);
     const json = (await res.json()) as { error: string };
@@ -255,7 +252,7 @@ describe('worker: diagnostics routes', () => {
           get: vi.fn(),
           list: async () => ({ objects: mockObjects }),
         },
-      }),
+      })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
@@ -275,7 +272,7 @@ describe('worker: diagnostics routes', () => {
   it('POST /api/_purge returns ok with no KV binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_purge', { method: 'POST' }),
-      makeEnv({ HEALTH_KV: undefined }),
+      makeEnv({ HEALTH_KV: undefined })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean; scanned: number };
@@ -294,7 +291,7 @@ describe('worker: diagnostics routes', () => {
           list: async () => ({ keys: [], list_complete: true }),
           delete: deleteFn,
         },
-      }),
+      })
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as { ok: boolean };

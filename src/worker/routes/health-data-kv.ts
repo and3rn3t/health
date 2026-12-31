@@ -12,22 +12,14 @@
 import { Hono } from 'hono';
 import { z } from 'zod/v3';
 import { generateDemoHealthData } from '@/lib/demo-data';
-import { getTtlSecondsForType } from '@/lib/retention';
-import {
-  decryptJSON,
-  encryptJSON,
-  getAesKey,
-  writeAudit,
-} from '@/lib/security';
+import { decryptJSON, getAesKey, writeAudit } from '@/lib/security';
 import {
   healthMetricSchema,
   processedHealthDataSchema,
   type ProcessedHealthData,
 } from '@/schemas/health';
-import {
-  getVerifiedAuthSub,
-  log,
-} from '../helpers';
+import { ownedBy, recordPrefix, storeRecord } from '../healthRecords';
+import { getVerifiedAuthSub, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -154,13 +146,15 @@ route.get('/api/health-data', async (c) => {
       400
     );
   }
+  const sub = await getVerifiedAuthSub(c);
+  if (!sub) return c.json({ error: 'unauthorized' }, 401);
   const { from, to, metric, cursor } = parsed.data;
   const limit = parsed.data.limit ?? 100;
   const kv = c.env.HEALTH_KV;
   if (!kv || typeof kv.list !== 'function' || typeof kv.get !== 'function') {
     return c.json({ ok: true, data: [] });
   }
-  const prefix = metric ? `health:${metric}:` : 'health:';
+  const prefix = recordPrefix(sub, metric);
   try {
     const listing = await kv.list({ prefix, limit, cursor });
     const encKeyB64 = c.env.ENC_KEY;
@@ -235,17 +229,11 @@ route.post('/api/health-data', async (c) => {
       400
     );
   }
+  const sub = await getVerifiedAuthSub(c);
+  if (!sub) return c.json({ error: 'unauthorized' }, 401);
+  const record = ownedBy(sub, parsed.data);
   try {
-    const kv = c.env.HEALTH_KV;
-    if (kv) {
-      const key = `health:${parsed.data.type}:${parsed.data.processedAt}`;
-      const encKey = c.env.ENC_KEY ? await getAesKey(c.env.ENC_KEY) : null;
-      const payload = encKey
-        ? await encryptJSON(encKey, parsed.data)
-        : JSON.stringify(parsed.data);
-      const ttl = getTtlSecondsForType(parsed.data.type, c.env.ENVIRONMENT);
-      await kv.put(key, payload, { expirationTtl: ttl });
-    }
+    await storeRecord(c.env, sub, record);
     const corr = c.res.headers.get('X-Correlation-Id') || '';
     await writeAudit(c.env as unknown as Parameters<typeof writeAudit>[0], {
       type: 'health_data_created',
@@ -257,7 +245,7 @@ route.post('/api/health-data', async (c) => {
     log.error('KV write failed', { error: (e as Error).message });
     return c.json({ error: 'server_error' }, 500);
   }
-  return c.json({ ok: true, data: parsed.data }, 201);
+  return c.json({ ok: true, data: record }, 201);
 });
 
 // GitHub Spark compatibility endpoint

@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../worker';
 
+// Not signed: only production checks the signature
+const AUTHORIZATION = `Bearer x.${btoa(JSON.stringify({ sub: 'test-user' }))}.x`; // gitguardian:ignore
+
 function makeEnv(overrides: Partial<Record<string, unknown>> = {}) {
   const puts: Array<{
     key: string;
@@ -87,6 +90,7 @@ describe('Worker E2E via Hono fetch', () => {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        Authorization: AUTHORIZATION,
         Origin: 'https://allowed.test',
       },
       body: JSON.stringify(payload),
@@ -105,7 +109,7 @@ describe('Worker E2E via Hono fetch', () => {
     }
     // KV wrote an encrypted or plain payload with TTL
     expect(puts.length).toBe(1);
-    expect(puts[0]!.key).toMatch(/^health:heart_rate:/);
+    expect(puts[0]!.key).toMatch(/^health:test-user:heart_rate:/);
     expect(puts[0]!.opts).toHaveProperty('expirationTtl');
     // Audit wrote a line to R2
     expect(r2Puts.length).toBe(1);
@@ -131,6 +135,7 @@ describe('Worker E2E via Hono fetch', () => {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        Authorization: AUTHORIZATION,
         Origin: 'https://allowed.test',
       },
       body: JSON.stringify(payload),
@@ -148,7 +153,7 @@ describe('Worker E2E via Hono fetch', () => {
     }
     // KV wrote an entry for gait_speed
     expect(puts.length).toBe(1);
-    expect(puts[0]!.key).toMatch(/^health:gait_speed:/);
+    expect(puts[0]!.key).toMatch(/^health:test-user:gait_speed:/);
     expect(puts[0]!.opts).toHaveProperty('expirationTtl');
     // Audit wrote a line to R2
     expect(r2Puts.length).toBe(1);
@@ -190,10 +195,14 @@ describe('Worker E2E via Hono fetch', () => {
       validated: true,
       alert: null,
     };
-    stored[`health:${rec1.type}:${rec1.processedAt}`] = JSON.stringify(rec1);
-    stored[`health:${rec2.type}:${rec2.processedAt}`] = JSON.stringify(rec2);
+    stored[`health:test-user:${rec1.type}:${rec1.processedAt}:id`] =
+      JSON.stringify(rec1);
+    stored[`health:test-user:${rec2.type}:${rec2.processedAt}:id`] =
+      JSON.stringify(rec2);
 
-    const req = new Request('http://localhost/api/health-data?metric=steps');
+    const req = new Request('http://localhost/api/health-data?metric=steps', {
+      headers: { Authorization: AUTHORIZATION },
+    });
     const res = (await app.fetch(
       req,
       env as unknown as { [key: string]: unknown }
