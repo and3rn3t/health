@@ -60,7 +60,10 @@ route.get('/api/observability/metrics', async (c) => {
 
   const parsed = rangeSchema.safeParse(c.req.query('range'));
   if (!parsed.success) {
-    return c.json({ error: 'invalid_range', valid: ['1h', '6h', '24h', '7d'] }, 400);
+    return c.json(
+      { error: 'invalid_range', valid: ['1h', '6h', '24h', '7d'] },
+      400
+    );
   }
 
   const range = parsed.data;
@@ -100,16 +103,14 @@ route.get('/api/observability/metrics', async (c) => {
     };
   }
 
-  // KV storage stats
-  const kv = c.env.HEALTH_KV;
-  if (kv && typeof kv.list === 'function') {
+  if (c.env.HEALTH_DB) {
     try {
-      const listing = await kv.list({ prefix: 'health:', limit: 1 });
-      metrics.kvHealthRecords = {
-        hasData: listing.keys.length > 0,
-      };
+      const { results } = await c.env.HEALTH_DB.prepare(
+        "SELECT 1 FROM records WHERE collection = 'health' LIMIT 1"
+      ).all();
+      metrics.healthRecords = { hasData: results.length > 0 };
     } catch (e) {
-      log.warn('observability_kv_list_failed', { error: (e as Error).message });
+      log.warn('observability_records_failed', { error: (e as Error).message });
     }
   }
 

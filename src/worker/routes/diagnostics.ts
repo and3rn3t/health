@@ -5,7 +5,6 @@ import {
   validateBearerJWT,
   verifyJwtWithJwks,
 } from '@/lib/security';
-import { purgeOldHealthData, type KVNamespaceLite } from '@/lib/retention';
 import {
   deriveRateLimitKey,
   isDevelopment,
@@ -13,6 +12,7 @@ import {
   versionMismatchBuffer,
   writeAnalyticsPoint,
 } from '../helpers';
+import { deleteExpiredRecords } from '../records';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
@@ -227,17 +227,7 @@ route.get('/api/_audit', async (c) => {
 // Dev-only purge trigger
 route.post('/api/_purge', async (c) => {
   if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
-  const url = new URL(c.req.url);
-  const limit = Math.max(
-    1,
-    Math.min(2000, Number(url.searchParams.get('limit') || 1000))
-  );
-  const prefix = url.searchParams.get('prefix') || 'health:';
-  const kv = c.env.HEALTH_KV as unknown as KVNamespaceLite | undefined;
-  if (!kv || typeof kv.list !== 'function' || typeof kv.delete !== 'function')
-    return c.json({ ok: true, scanned: 0, deleted: 0 });
-  const res = await purgeOldHealthData(c.env, kv, { limit, prefix });
-  return c.json({ ok: true, ...res });
+  return c.json({ ok: true, deleted: await deleteExpiredRecords(c.env) });
 });
 
 export { route as diagnosticsRoutes };

@@ -12,13 +12,12 @@
 import { Hono } from 'hono';
 import { z } from 'zod/v3';
 import { generateDemoHealthData } from '@/lib/demo-data';
-import { decryptJSON, getAesKey, writeAudit } from '@/lib/security';
+import { writeAudit } from '@/lib/security';
 import {
   healthMetricSchema,
   processedHealthDataSchema,
-  type ProcessedHealthData,
 } from '@/schemas/health';
-import { ownedBy, recordPrefix, storeRecord } from '../healthRecords';
+import { isCursor, listHealthData, ownedBy, saveHealthData } from '../records';
 import { getVerifiedAuthSub, log } from '../helpers';
 import type { Env } from '../types';
 
@@ -135,7 +134,7 @@ route.get('/api/health-data', async (c) => {
     to: z.string().datetime().optional(),
     metric: healthMetricSchema.shape.type.optional(),
     limit: z.coerce.number().min(1).max(500).optional(),
-    cursor: z.string().optional(),
+    cursor: z.string().refine(isCursor).optional(),
   });
   const url = new URL(c.req.url);
   const params = Object.fromEntries(url.searchParams.entries());
@@ -148,69 +147,21 @@ route.get('/api/health-data', async (c) => {
   }
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
-  const { from, to, metric, cursor } = parsed.data;
-  const limit = parsed.data.limit ?? 100;
-  const kv = c.env.HEALTH_KV;
-  if (!kv || typeof kv.list !== 'function' || typeof kv.get !== 'function') {
-    return c.json({ ok: true, data: [] });
-  }
-  const prefix = recordPrefix(sub, metric);
+  const { metric, limit = 100, ...range } = parsed.data;
   try {
-    const listing = await kv.list({ prefix, limit, cursor });
-    const encKeyB64 = c.env.ENC_KEY;
-    const keyObj = encKeyB64 ? await getAesKey(encKeyB64) : null;
-
-    const filterByDate = (obj: ProcessedHealthData) => {
-      const processedAt = new Date(obj.processedAt).getTime();
-      if (from && processedAt < new Date(from).getTime()) return false;
-      if (to && processedAt > new Date(to).getTime()) return false;
-      return true;
-    };
-
-    async function parseKVItem(
-      k: { name: string },
-      keyObj: CryptoKey | null,
-      kvStore: typeof kv
-    ): Promise<ProcessedHealthData | null> {
-      if (!kvStore || typeof kvStore.get !== 'function') return null;
-      const raw = await kvStore.get(k.name);
-      if (!raw) return null;
-      let objUnknown: unknown;
-      if (keyObj) {
-        try {
-          objUnknown = await decryptJSON<unknown>(keyObj, raw);
-        } catch {
-          return null;
-        }
-      } else {
-        try {
-          objUnknown = JSON.parse(raw) as unknown;
-        } catch {
-          return null;
-        }
-      }
-      const parsedRow = processedHealthDataSchema.safeParse(objUnknown);
-      if (!parsedRow.success) return null;
-      return parsedRow.data;
-    }
-
-    const rows: Array<ProcessedHealthData> = [];
-    for (const k of listing.keys) {
-      const obj = await parseKVItem(k, keyObj, kv);
-      if (!obj) continue;
-      if (!filterByDate(obj)) continue;
-      rows.push(obj);
-      if (rows.length >= limit) break;
-    }
-    rows.sort((a, b) => (a.processedAt < b.processedAt ? 1 : -1));
+    const { data, nextCursor } = await listHealthData(c.env, sub, {
+      ...range,
+      type: metric,
+      limit,
+    });
     return c.json({
       ok: true,
-      data: rows,
-      nextCursor: listing.list_complete ? undefined : listing.cursor,
-      hasMore: listing.list_complete === false,
+      data,
+      nextCursor,
+      hasMore: nextCursor !== undefined,
     });
   } catch (e) {
-    log.error('KV read failed', { error: (e as Error).message });
+    log.error('Reading health data failed', { error: (e as Error).message });
     return c.json({ error: 'server_error' }, 500);
   }
 });
@@ -233,16 +184,16 @@ route.post('/api/health-data', async (c) => {
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
   const record = ownedBy(sub, parsed.data);
   try {
-    await storeRecord(c.env, sub, record);
+    await saveHealthData(c.env, sub, [record]);
     const corr = c.res.headers.get('X-Correlation-Id') || '';
     await writeAudit(c.env as unknown as Parameters<typeof writeAudit>[0], {
       type: 'health_data_created',
       actor: 'api',
-      resource: 'kv:health',
+      resource: 'd1:health',
       meta: { type: parsed.data.type, correlationId: corr },
     });
   } catch (e) {
-    log.error('KV write failed', { error: (e as Error).message });
+    log.error('Storing health data failed', { error: (e as Error).message });
     return c.json({ error: 'server_error' }, 500);
   }
   return c.json({ ok: true, data: record }, 201);

@@ -16,26 +16,26 @@ The Cloudflare Worker exposes lightweight, edge-friendly APIs using Hono. All re
 
 ### GET `/api/health-data`
 
-- Lists recent processed health records from KV, optionally filtered.
+- Lists recent processed health records, optionally filtered.
 - Query params (all optional):
   - `metric`: one of `heart_rate | steps | walking_steadiness | oxygen_saturation | sleep | activity | fall_event`
   - `from`, `to`: ISO timestamp bounds; applied to `processedAt`
   - `limit`: 1..500 (default 100)
-  - `cursor`: opaque continuation token for pagination
+  - `cursor`: `nextCursor` of the page before
 - Response (backwards-compatible):
   - `{ ok: true, data: ProcessedHealthData[], nextCursor?: string, hasMore?: boolean }`
   - Clients written before pagination can keep using `data` and ignore the extra fields.
 - Notes:
-  - Results are sorted by `processedAt` descending.
+  - The newest `processedAt` comes first, over all types and all pages.
   - If app-level encryption is enabled (ENV `ENC_KEY`), values are decrypted on read.
 
 ### POST `/api/health-data`
 
-- Stores a processed health record in KV with a retention TTL.
+- Stores a processed health record in the D1 database `health-records` until its time is up.
 - Body: `ProcessedHealthData` (see `src/schemas/health.ts` / `processedHealthDataSchema`).
 - Behavior:
   - Encrypts at application layer with AES-GCM if `ENC_KEY` is configured.
-  - Sets `expirationTtl` based on record type and environment (see Retention below).
+  - Sets the time it expires from the record type and environment (see Retention below).
   - Emits an audit line to R2 when available.
 - Response: `{ ok: true, data: ProcessedHealthData }` with status 201.
 
@@ -43,7 +43,7 @@ The Cloudflare Worker exposes lightweight, edge-friendly APIs using Hono. All re
 
 - `GET /api/_audit` (dev only): List recent audit objects; optional `withBodies=1`.
 - `GET /api/_ratelimit` (dev only): Probe remaining tokens for a key.
-- `POST /api/_purge` (dev only): Trigger retention purge scan; supports `limit` and `prefix`.
+- `POST /api/_purge` (dev only): Delete expired records now.
 
 ## Security and Auth
 
@@ -55,7 +55,7 @@ The Cloudflare Worker exposes lightweight, edge-friendly APIs using Hono. All re
 ## Retention
 
 - TTL is derived per record type (see `docs/RETENTION_POLICY.md`). Non-prod TTLs are capped at 2 days.
-- Scheduled purge (cron) scans KV and deletes expired keys. A dev-only `/api/_purge` endpoint is also provided.
+- Expired records are never shown, and a nightly job deletes them. A dev-only `/api/_purge` endpoint does it at once.
 
 ## Error handling
 

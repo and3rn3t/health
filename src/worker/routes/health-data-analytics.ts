@@ -8,132 +8,13 @@
  *  - parseKVData
  *  - getHistoricalData
  */
-import { Hono, type Context } from 'hono';
-import { decryptJSON, getAesKey } from '@/lib/security';
-import {
-  processedHealthDataSchema,
-  type ProcessedHealthData,
-} from '@/schemas/health';
-import { recordPrefix } from '../healthRecords';
+import { Hono } from 'hono';
+import type { ProcessedHealthData } from '@/schemas/health';
+import { listHealthData } from '../records';
 import { getVerifiedAuthSub, isDevelopment, log } from '../helpers';
 import type { Env } from '../types';
 
 const route = new Hono<{ Bindings: Env }>();
-
-// ---------------------------------------------------------------------------
-// KV helpers for health data
-// ---------------------------------------------------------------------------
-
-export async function parseKVData(
-  raw: string,
-  keyObj: CryptoKey | null
-): Promise<unknown> {
-  if (keyObj) {
-    try {
-      return await decryptJSON<unknown>(keyObj, raw);
-    } catch {
-      return null;
-    }
-  } else {
-    try {
-      return JSON.parse(raw) as unknown;
-    } catch {
-      return null;
-    }
-  }
-}
-
-async function fetchUserHealthData(
-  kv: Env['HEALTH_KV'],
-  userId: string,
-  keyObj: CryptoKey | null
-): Promise<ProcessedHealthData[]> {
-  if (!kv || typeof kv.list !== 'function' || typeof kv.get !== 'function') {
-    return [];
-  }
-  const listing = await kv.list({ prefix: recordPrefix(userId), limit: 100 });
-
-  // Batch KV reads with concurrency limit to avoid N+1 pattern
-  const CONCURRENCY = 5;
-  const allResults: (ProcessedHealthData | null)[] = [];
-  for (let i = 0; i < listing.keys.length; i += CONCURRENCY) {
-    const batch = listing.keys.slice(i, i + CONCURRENCY);
-    const results = await Promise.allSettled(
-      batch.map(async (k) => {
-        const raw = await kv.get!(k.name);
-        if (!raw) return null;
-        const objUnknown = await parseKVData(raw, keyObj);
-        if (!objUnknown) return null;
-        const parsedRow = processedHealthDataSchema.safeParse(objUnknown);
-        if (!parsedRow.success) return null;
-        return parsedRow.data.source.userId === userId ? parsedRow.data : null;
-      })
-    );
-    for (const r of results) {
-      allResults.push(r.status === 'fulfilled' ? r.value : null);
-    }
-  }
-  return allResults.filter((v): v is ProcessedHealthData => v !== null);
-}
-
-// ---------------------------------------------------------------------------
-// Historical data helper (exported for use by batch routes)
-// ---------------------------------------------------------------------------
-
-export async function getHistoricalData(
-  c: Context<{ Bindings: Env }>,
-  metricType: string,
-  userId?: string
-): Promise<ProcessedHealthData[]> {
-  const kv = c.env.HEALTH_KV;
-  if (
-    !kv ||
-    !userId ||
-    typeof kv.list !== 'function' ||
-    typeof kv.get !== 'function'
-  )
-    return [];
-  try {
-    const listing = await kv.list({
-      prefix: recordPrefix(userId, metricType),
-      limit: 30,
-    });
-    const encKeyB64 = c.env.ENC_KEY;
-    const keyObj = encKeyB64 ? await getAesKey(encKeyB64) : null;
-
-    // Batch KV reads with concurrency limit
-    const CONCURRENCY = 5;
-    const allResults: (ProcessedHealthData | null)[] = [];
-    for (let i = 0; i < listing.keys.length; i += CONCURRENCY) {
-      const batch = listing.keys.slice(i, i + CONCURRENCY);
-      const results = await Promise.allSettled(
-        batch.map(async (k) => {
-          const raw = await kv.get!(k.name);
-          if (!raw) return null;
-          const objUnknown = await parseKVData(raw, keyObj);
-          if (!objUnknown) return null;
-          const parsedRow = processedHealthDataSchema.safeParse(objUnknown);
-          if (!parsedRow.success) return null;
-          return parsedRow.data.source.userId === userId
-            ? parsedRow.data
-            : null;
-        })
-      );
-      for (const r of results) {
-        allResults.push(r.status === 'fulfilled' ? r.value : null);
-      }
-    }
-    const historicalData = allResults.filter(
-      (v): v is ProcessedHealthData => v !== null
-    );
-    return historicalData.sort(
-      (a, b) =>
-        new Date(b.processedAt).getTime() - new Date(a.processedAt).getTime()
-    );
-  } catch {
-    return [];
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Health analytics calculator
@@ -267,13 +148,10 @@ route.get('/api/health-data/analytics/:userId', async (c) => {
   }
 
   try {
-    const kv = c.env.HEALTH_KV;
-    if (!kv || typeof kv.list !== 'function' || typeof kv.get !== 'function') {
-      return c.json({ ok: true, analytics: null });
-    }
-    const encKeyB64 = c.env.ENC_KEY;
-    const keyObj = encKeyB64 ? await getAesKey(encKeyB64) : null;
-    const recentData = await fetchUserHealthData(kv, userId, keyObj);
+    if (!c.env.HEALTH_DB) return c.json({ ok: true, analytics: null });
+    const { data: recentData } = await listHealthData(c.env, userId, {
+      limit: 100,
+    });
     const analytics = calculateHealthAnalytics(recentData);
     const res = c.json({ ok: true, analytics });
     res.headers.set('Cache-Control', 'private, max-age=60');

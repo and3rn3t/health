@@ -95,7 +95,7 @@ The Cloudflare Workers Builds Git integration is not used.
 ### 🗄️ Storage Infrastructure
 
 1. **KV Namespaces**
-   - `HEALTH_KV`: Health data storage
+   - `HEALTH_KV`: User settings and configuration (health records are in the D1 database `health-records`)
    - `SESSION_KV`: User session management
    - `CACHE_KV`: Performance caching
 

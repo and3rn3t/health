@@ -23,7 +23,7 @@
 | Layer    | Tech                                                              |
 | -------- | ----------------------------------------------------------------- |
 | Frontend | React 19, TypeScript, Vite, Tailwind v4, Radix UI, TanStack Query |
-| Backend  | Cloudflare Workers (Hono), Durable Objects, KV/R2                 |
+| Backend  | Cloudflare Workers (Hono), Durable Objects, D1/KV/R2              |
 | iOS      | Swift, SwiftUI, HealthKit, CoreML                                 |
 | Auth     | Auth0 with JWT (JWKS + HS256 fallback)                            |
 | Testing  | Vitest, Playwright, XCTest                                        |

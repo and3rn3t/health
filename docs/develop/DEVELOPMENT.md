@@ -75,7 +75,9 @@ pnpm deploy:prod
    pnpm cf auth login
    ```
 
-3. **Configure KV and R2:**
+3. **Configure the database, KV and R2:**
+   - Health records: `pnpm db:local` creates the tables of the local D1 database (`pnpm cf:dev` does it too)
+   - Changes to the tables: add a file to `cloudflare/migrations/`, and run `pnpm db:prod` before the deploy that needs it
    - Create KV namespace: `pnpm cf kv namespaces create --title HEALTH_KV`
    - Create R2 bucket: `pnpm cf r2 buckets create --name health-storage`
    - Update the IDs in `cloudflare/cloudflare.config.ts`

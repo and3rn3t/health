@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestDatabase } from '@/test/sqlite-database';
 import app from '../worker';
 
 const ASSETS_404 = {
@@ -269,32 +270,17 @@ describe('worker: diagnostics routes', () => {
   // /api/_purge
   // -----------------------------------------------------------------------
 
-  it('POST /api/_purge returns ok with no KV binding', async () => {
+  it.each([
+    ['without a database', undefined, 0],
+    ['with an expired record', createTestDatabase(), 1],
+  ])('POST /api/_purge works %s', async (_, HEALTH_DB, deleted) => {
+    await HEALTH_DB?.prepare(
+      "INSERT INTO records VALUES ('u', 'health', 'id', 'steps', 1, 2, '{}')"
+    ).run();
     const res = await app.fetch(
       new Request('https://x.test/api/_purge', { method: 'POST' }),
-      makeEnv({ HEALTH_KV: undefined })
+      makeEnv({ HEALTH_DB })
     );
-    expect(res.status).toBe(200);
-    const json = (await res.json()) as { ok: boolean; scanned: number };
-    expect(json.ok).toBe(true);
-    expect(json.scanned).toBe(0);
-  });
-
-  it('POST /api/_purge calls purge with KV binding', async () => {
-    const deleteFn = vi.fn().mockResolvedValue(undefined);
-    const res = await app.fetch(
-      new Request('https://x.test/api/_purge', { method: 'POST' }),
-      makeEnv({
-        HEALTH_KV: {
-          put: vi.fn(),
-          get: vi.fn(),
-          list: async () => ({ keys: [], list_complete: true }),
-          delete: deleteFn,
-        },
-      })
-    );
-    expect(res.status).toBe(200);
-    const json = (await res.json()) as { ok: boolean };
-    expect(json.ok).toBe(true);
+    expect(await res.json()).toEqual({ ok: true, deleted });
   });
 });

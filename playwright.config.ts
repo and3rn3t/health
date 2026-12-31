@@ -49,7 +49,7 @@ export default defineConfig({
   ],
   webServer: {
     command: runAgainstWorker
-      ? 'pnpm build:worker && pnpm cf dev --port 4173 --host 127.0.0.1'
+      ? 'pnpm build:worker && pnpm db:local && pnpm cf dev --port 4173 --host 127.0.0.1'
       : 'pnpm preview',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,

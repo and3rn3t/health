@@ -1,6 +1,7 @@
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import net from 'node:net';
+import { migrationStatements } from './sqlite-database';
 
 const WORKER_SCRIPT = 'dist-worker/index.js';
 
@@ -46,6 +47,18 @@ async function waitForReady(mf: Miniflare, baseUrl: string): Promise<void> {
   throw new Error('Miniflare worker did not become ready within 15 s');
 }
 
+/** Creates the tables of the health records. */
+export async function migrateMiniflare(mf: Miniflare): Promise<void> {
+  const db = await mf.getD1Database('HEALTH_DB');
+  const statements = migrationStatements()
+    .join('\n')
+    .replaceAll(/--.*$/gm, '')
+    .split(';')
+    .map((sql) => sql.trim())
+    .filter(Boolean);
+  await db.batch(statements.map((sql) => db.prepare(sql)));
+}
+
 interface CreateMiniflareOptions {
   /** Extra bindings merged on top of defaults. */
   bindings?: Record<string, string>;
@@ -68,11 +81,11 @@ export interface MiniflareInstance {
  * ```
  */
 export async function createMiniflareWorker(
-  opts: CreateMiniflareOptions = {},
+  opts: CreateMiniflareOptions = {}
 ): Promise<MiniflareInstance> {
   if (!fs.existsSync(WORKER_SCRIPT)) {
     throw new Error(
-      `${WORKER_SCRIPT} not found. Run "pnpm build:worker" first.`,
+      `${WORKER_SCRIPT} not found. Run "pnpm build:worker" first.`
     );
   }
 
@@ -90,6 +103,7 @@ export async function createMiniflareWorker(
       ...opts.bindings,
     },
     kvNamespaces: ['HEALTH_KV'],
+    d1Databases: ['HEALTH_DB'],
     r2Buckets: ['HEALTH_STORAGE'],
     durableObjects: {
       RATE_LIMITER: 'RateLimiter',
@@ -98,6 +112,7 @@ export async function createMiniflareWorker(
   });
 
   await waitForReady(mf, baseUrl);
+  await migrateMiniflare(mf);
 
   return {
     mf,

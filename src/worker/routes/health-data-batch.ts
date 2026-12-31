@@ -13,7 +13,7 @@ import {
   type ProcessedHealthData,
 } from '@/schemas/health';
 import { Hono } from 'hono';
-import { storeRecord } from '../healthRecords';
+import { listHealthData, saveHealthData } from '../records';
 import {
   deriveRateLimitKey,
   getVerifiedAuthSub,
@@ -21,7 +21,9 @@ import {
   rateLimitDO,
 } from '../helpers';
 import type { Env } from '../types';
-import { getHistoricalData } from './health-data-analytics';
+
+/** How many earlier readings of a type a new one is compared with. */
+const HISTORY = 30;
 
 const route = new Hono<{ Bindings: Env }>();
 
@@ -49,17 +51,20 @@ route.post('/api/health-data/process', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
   try {
-    const historicalData = await getHistoricalData(c, parsed.data.type, sub);
+    const { data: historicalData } = await listHealthData(c.env, sub, {
+      type: parsed.data.type,
+      limit: HISTORY,
+    });
     const processedData = await HealthDataProcessor.processHealthMetric(
       { ...parsed.data, userId: sub },
       historicalData
     );
-    await storeRecord(c.env, sub, processedData);
+    await saveHealthData(c.env, sub, [processedData]);
     const corr = c.res.headers.get('X-Correlation-Id') || '';
     await writeAudit(c.env as unknown as Parameters<typeof writeAudit>[0], {
       type: 'health_data_processed',
       actor: 'enhanced_processor',
-      resource: 'kv:health',
+      resource: 'd1:health',
       meta: {
         type: processedData.type,
         correlationId: corr,
@@ -112,15 +117,24 @@ route.post('/api/health-data/batch', async (c) => {
   const sub = await getVerifiedAuthSub(c);
   if (!sub) return c.json({ error: 'unauthorized' }, 401);
   try {
+    const types = [...new Set(parsed.data.metrics.map(({ type }) => type))];
+    const history = new Map(
+      await Promise.all(
+        types.map(async (type) => {
+          const page = await listHealthData(c.env, sub, {
+            type,
+            limit: HISTORY,
+          });
+          return [type, page.data] as const;
+        })
+      )
+    );
     const results = await Promise.allSettled(
       parsed.data.metrics.map(async (metric) => {
-        const historicalData = await getHistoricalData(c, metric.type, sub);
-        const processedData = await HealthDataProcessor.processHealthMetric(
+        return HealthDataProcessor.processHealthMetric(
           { ...metric, userId: sub },
-          historicalData
+          history.get(metric.type) ?? []
         );
-        await storeRecord(c.env, sub, processedData);
-        return processedData;
       })
     );
     const batchResults: ProcessedHealthData[] = [];
@@ -135,11 +149,12 @@ route.post('/api/health-data/batch', async (c) => {
         );
       }
     }
+    await saveHealthData(c.env, sub, batchResults);
     const corr = c.res.headers.get('X-Correlation-Id') || '';
     await writeAudit(c.env as unknown as Parameters<typeof writeAudit>[0], {
       type: 'health_data_batch_processed',
       actor: 'enhanced_processor',
-      resource: 'kv:health',
+      resource: 'd1:health',
       meta: {
         correlationId: corr,
         totalMetrics: parsed.data.metrics.length,
