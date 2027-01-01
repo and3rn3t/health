@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   update-release-draft:
-    uses: and3rn3t/.github/.github/workflows/reusable-release-drafter.yml@2448362987b3a76627d41de98a3408c56199b6e4 # v1
+    uses: and3rn3t/.github/.github/workflows/reusable-release-drafter.yml@a38ae55f5d6e9b2e5a1203c00f5aa82ec8776415 # v1
 
   # Release Drafter v7 split the autolabeler into its own action; it applies the
   # `autolabeler` rules in .github/release-drafter.yml (conventional-commit titles).
