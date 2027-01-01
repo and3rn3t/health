@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  minimatch@<3.1.4: 11.0.30
+  minimatch@<3.1.4: 11.0.31
   minimatch@>=9.0.0,<9.0.7: 11.0.30
   minimatch@>=7.0.0 <11.0.1: 11.0.30
   esbuild@>=0.27.3 <0.28.1: 0.28.2
@@ -9015,7 +9015,7 @@ snapshots:
       hasown: 2.0.4
       jsx-ast-utils: 3.3.5
       language-tags: 1.0.9
-      minimatch: 11.0.30
+      minimatch: 11.0.31
       object.fromentries: 2.0.8
       safe-regex-test: 1.1.0
       string.prototype.includes: 2.0.1
