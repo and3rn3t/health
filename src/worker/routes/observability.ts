@@ -45,7 +45,7 @@ route.get('/api/observability/health', async (c) => {
       kv: kvAvailable ? 'ok' : 'unavailable',
       websocket: wsAvailable ? 'ok' : 'unavailable',
       analytics: c.env.HEALTH_ANALYTICS ? 'ok' : 'unavailable',
-      storage: c.env.HEALTH_STORAGE ? 'ok' : 'unavailable',
+      storage: c.env.AUDIT_LOGS ? 'ok' : 'unavailable',
     },
   });
 });

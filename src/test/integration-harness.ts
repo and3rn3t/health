@@ -106,7 +106,7 @@ export async function createMiniflareWorker(
     },
     kvNamespaces: ['HEALTH_KV'],
     d1Databases: ['HEALTH_DB'],
-    r2Buckets: ['HEALTH_STORAGE'],
+    r2Buckets: ['AUDIT_LOGS'],
     durableObjects: {
       RATE_LIMITER: 'RateLimiter',
       HEALTH_WEBSOCKET: 'HealthWebSocket',

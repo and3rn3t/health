@@ -160,7 +160,7 @@ describe('worker: diagnostics routes', () => {
       new Request('https://x.test/api/_diagnostics'),
       makeEnv({
         HEALTH_KV: { put: vi.fn() },
-        HEALTH_STORAGE: { put: vi.fn(), get: vi.fn(), list: vi.fn() },
+        AUDIT_LOGS: { put: vi.fn(), get: vi.fn(), list: vi.fn() },
         RATE_LIMITER: { idFromName: vi.fn(), get: vi.fn() },
         HEALTH_ANALYTICS: { writeDataPoint: vi.fn() },
       })
@@ -233,7 +233,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_audit returns error when no storage binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_audit'),
-      makeEnv({ HEALTH_STORAGE: undefined })
+      makeEnv({ AUDIT_LOGS: undefined })
     );
     expect(res.status).toBe(500);
     const json = (await res.json()) as { error: string };
@@ -248,7 +248,7 @@ describe('worker: diagnostics routes', () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_audit'),
       makeEnv({
-        HEALTH_STORAGE: {
+        AUDIT_LOGS: {
           put: vi.fn(),
           get: vi.fn(),
           list: async () => ({ objects: mockObjects }),

@@ -68,9 +68,6 @@ route.post('/api/health-data/process', async (c) => {
       meta: {
         type: processedData.type,
         correlationId: corr,
-        healthScore: processedData.healthScore,
-        fallRisk: processedData.fallRisk,
-        hasAlert: !!processedData.alert,
       },
     });
     return c.json(
