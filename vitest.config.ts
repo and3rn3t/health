@@ -66,9 +66,7 @@ export default defineConfig({
         'server/**',
         'src/server/**',
         // Active UI components excluded from coverage (integration-heavy, pending test harness)
-        'src/components/**/WalkingPatternVisualizerClean.tsx',
         'src/components/**/LiveConnectionStatus.tsx',
-        'src/components/**/GaitDashboardClean.tsx',
         // Hooks / libs that are integration-heavy or wrappers pending test harness
         'src/hooks/useLiveHealthData*.ts',
         'src/hooks/useWebSocket.ts',

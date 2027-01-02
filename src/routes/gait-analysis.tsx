@@ -1,25 +1,17 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
-import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton';
+import { NoMeasurements } from '@/components/health/NoMeasurements';
 import { PageLayout } from '@/components/layout/PageLayout';
-import { Badge } from '@/components/ui/badge';
-
-const GaitDashboard = lazy(() =>
-  import('@/components/health/GaitDashboardClean').then((m) => ({
-    default: m.GaitDashboard,
-  }))
-);
+import { createFileRoute } from '@tanstack/react-router';
 
 function GaitAnalysisPage() {
   return (
-    <PageLayout
-      title="Gait Analysis"
-      subtitle="Walking pattern analysis using advanced sensors and real-time tracking"
-      actions={<Badge variant="outline" className="text-xs">Advanced Analytics</Badge>}
-    >
-      <Suspense fallback={<DashboardSkeleton />}>
-        <GaitDashboard />
-      </Suspense>
+    <PageLayout title="Gait Analysis" subtitle="How you walk">
+      <NoMeasurements title="No walks to show">
+        <p>This website does not receive your walks yet.</p>
+        <p>
+          The VitalSense app on iPhone can record a walk and show its speed,
+          cadence and symmetry.
+        </p>
+      </NoMeasurements>
     </PageLayout>
   );
 }
