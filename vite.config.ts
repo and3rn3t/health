@@ -61,42 +61,51 @@ export default defineConfig({
     // Aggressive bundle size optimizations for CI compliance
     rollupOptions: {
       output: {
-        // Very aggressive chunk splitting to keep each chunk under 200KB (reduced from 400KB)
-        // This ensures faster initial load by splitting large libraries into separate chunks
-        manualChunks: (id) => {
-          if (id.includes('node_modules')) {
-            // React ecosystem — 2 chunks
-            if (id.includes('react-dom')) return 'react-dom';
-            if (id.includes('react')) return 'react';
+        // Splits large libraries from the app, so that a browser can load them side by side
+        codeSplitting: {
+          groups: [
+            // React is in every page. In its own file it also stays cached when the app changes.
+            {
+              name: 'framework',
+              test: /node_modules\/(react|react-dom|scheduler)\//,
+              priority: 1,
+            },
+            {
+              name: (id: string) => {
+                if (id.includes('node_modules')) {
+                  // React ecosystem — 2 chunks
+                  if (id.includes('react-dom')) return 'react-dom';
+                  if (id.includes('react')) return 'react';
 
-            // UI primitives — 1 chunk
-            if (id.includes('@radix-ui')) return 'radix-ui';
+                  // UI primitives — 1 chunk
+                  if (id.includes('@radix-ui')) return 'radix-ui';
 
-            // Data & state
-            if (id.includes('@tanstack/react-query')) return 'react-query';
-            if (id.includes('@tanstack/react-router')) return 'react-router';
+                  // Data & state
+                  if (id.includes('@tanstack/react-query')) return 'react-query';
+                  if (id.includes('@tanstack/react-router')) return 'react-router';
 
-            // Charts (large, lazy-loaded)
-            if (id.includes('recharts')) return 'recharts';
+                  // Charts (large, lazy-loaded)
+                  if (id.includes('recharts')) return 'recharts';
 
-            // Icons
-            if (id.includes('lucide-react')) return 'lucide-icons';
+                  // Icons
+                  if (id.includes('lucide-react')) return 'lucide-icons';
 
-            // Utilities
-            if (id.includes('date-fns')) return 'date-utils';
-            if (id.includes('zod')) return 'validation';
+                  // Utilities
+                  if (id.includes('date-fns')) return 'date-utils';
+                  if (id.includes('zod')) return 'validation';
 
-            return 'vendor';
-          }
+                  return 'vendor';
+                }
 
-          // Feature chunks — align with React.lazy boundaries in App.tsx
-          if (id.includes('lidar') || id.includes('LiDAR')) return 'lidar';
-          if (id.includes('gait') || id.includes('Gait')) return 'health-gait';
-          if (id.includes('fall') || id.includes('Fall')) return 'health-fall';
-          if (id.includes('analytics') || id.includes('Analytics')) return 'analytics';
-          if (id.includes('LandingPage') || id.includes('landing')) return 'landing';
-          if (id.includes('SettingsPanel') || id.includes('settings')) return 'settings';
-          if (id.includes('ml') || id.includes('/ml/')) return 'ml';
+                // Feature chunks — align with React.lazy boundaries in App.tsx
+                if (id.includes('fall') || id.includes('Fall')) return 'health-fall';
+                if (id.includes('analytics') || id.includes('Analytics')) return 'analytics';
+                if (id.includes('LandingPage') || id.includes('landing')) return 'landing';
+                if (id.includes('SettingsPanel') || id.includes('settings')) return 'settings';
+                if (id.includes('ml') || id.includes('/ml/')) return 'ml';
+              },
+            },
+          ],
         },
 
         // Optimize chunk file names for caching
