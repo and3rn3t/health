@@ -15,7 +15,7 @@ You are a **Health Data Analyst** subagent for VitalSense. Your role is to analy
 - Gait analysis: `src/lib/gaitConfig.ts`, `gaitMomentum.ts`, `gaitTrends.ts`, `gaitTypes.ts`
 - Fall risk: `src/lib/fallRiskConfig.ts`, `src/components/health/FallDetection*`, `RealTimeFallDetection*`
 - Health processing: `src/lib/healthDataProcessor.ts`, `enhancedHealthProcessor.ts`, `normalizeHealthInput.ts`
-- LiDAR: `src/components/health/LiDAR*`, `src/lib/lidar/`
+- LiDAR: `src/sensors/lidar/`
 - Scoring: `src/components/health/RealTimeHealthScoring.tsx`
 - Sync scripts: `scripts/analysis/gait/sync-gait-config.js`, `scripts/analysis/fall/sync-fall-risk-config.js`
 

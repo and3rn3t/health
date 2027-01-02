@@ -1,21 +1,20 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { lazy, Suspense } from 'react';
-import { DashboardSkeleton } from '@/components/ui/DashboardSkeleton';
+import { NoMeasurements } from '@/components/health/NoMeasurements';
 import { PageLayout } from '@/components/layout/PageLayout';
-
-const CompleteLiDARIntegration = lazy(
-  () => import('@/components/health/lidar/CompleteLiDARIntegration')
-);
+import { createFileRoute } from '@tanstack/react-router';
 
 function LidarPosturePage() {
   return (
-    <PageLayout
-      title="LiDAR & Posture"
-      subtitle="3D posture assessment and gait analysis using LiDAR depth sensing"
-    >
-      <Suspense fallback={<DashboardSkeleton />}>
-        <CompleteLiDARIntegration />
-      </Suspense>
+    <PageLayout title="LiDAR & Posture" subtitle="How you stand and move">
+      <NoMeasurements title="No posture results to show">
+        <p>
+          This website does not use a LiDAR sensor, and it does not receive
+          posture results yet.
+        </p>
+        <p>
+          The VitalSense app on iPhone can record a walk and show your posture
+          score.
+        </p>
+      </NoMeasurements>
     </PageLayout>
   );
 }
