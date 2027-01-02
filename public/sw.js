@@ -4,10 +4,18 @@
 // VitalSense Service Worker
 // Provides offline functionality, caching, and background sync capabilities
 
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'v1.0.0';
-const STATIC_CACHE_NAME = `vitalsense-static-${APP_VERSION}`;
-const API_CACHE_NAME = `vitalsense-api-${APP_VERSION}`;
-const HEALTH_DATA_CACHE_NAME = `vitalsense-health-data-${APP_VERSION}`;
+// Change this only to make every browser delete what it saved. It doesn't need to
+// change with each release: pages are always asked for from the site first. The
+// build copies this file as it is, so a build-time variable would never be filled in.
+const CACHE_VERSION = 'v2';
+const STATIC_CACHE_NAME = `vitalsense-static-${CACHE_VERSION}`;
+const API_CACHE_NAME = `vitalsense-api-${CACHE_VERSION}`;
+const HEALTH_DATA_CACHE_NAME = `vitalsense-health-data-${CACHE_VERSION}`;
+const CURRENT_CACHE_NAMES = [
+  STATIC_CACHE_NAME,
+  API_CACHE_NAME,
+  HEALTH_DATA_CACHE_NAME,
+];
 
 // Files to cache for offline functionality
 const STATIC_ASSETS = [
@@ -35,13 +43,10 @@ const NETWORK_FIRST_PATTERNS = [
   /\/ws\//,
 ];
 
-// Cache-first strategies for static content
-const CACHE_FIRST_PATTERNS = [
-  /\.(?:png|jpg|jpeg|svg|webp|gif|ico)$/,
-  /\.(?:css|js|woff|woff2|ttf|eot)$/,
-  /\/assets\//,
-  /\/icons\//,
-];
+// Files the build names after their content, like /js/index-BDh-xO3j.js. A changed
+// file gets a new name, so a saved copy can never be out of date. Anything with a
+// fixed name, like /app-config.js, must not be listed here.
+const BUILT_FILE_PATTERN = /^\/(?:js|css|img|assets)\//;
 
 self.addEventListener('install', (event) => {
   console.log('[ServiceWorker] Install event');
@@ -76,7 +81,8 @@ self.addEventListener('activate', (event) => {
       const deletePromises = cacheNames
         .filter(
           (cacheName) =>
-            cacheName.startsWith('vitalsense-') && !cacheName.includes(APP_VERSION)
+            cacheName.startsWith('vitalsense-') &&
+            !CURRENT_CACHE_NAMES.includes(cacheName)
         )
         .map((cacheName) => caches.delete(cacheName));
 
@@ -100,13 +106,20 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Handle different request types with appropriate strategies
-  if (NETWORK_FIRST_PATTERNS.some((pattern) => pattern.test(url.pathname))) {
+  if (request.mode === 'navigate') {
+    // A page names the built files it needs, and those are replaced with each
+    // release. An old page would show old content, or nothing at all.
+    event.respondWith(openPage(request));
+  } else if (
+    NETWORK_FIRST_PATTERNS.some((pattern) => pattern.test(url.pathname))
+  ) {
     // Network-first for real-time data
     event.respondWith(networkFirst(request, API_CACHE_NAME));
   } else if (
-    CACHE_FIRST_PATTERNS.some((pattern) => pattern.test(url.pathname))
+    url.origin === self.location.origin &&
+    BUILT_FILE_PATTERN.test(url.pathname)
   ) {
-    // Cache-first for static assets
+    // Cache-first for built files
     event.respondWith(cacheFirst(request, STATIC_CACHE_NAME));
   } else if (url.pathname.startsWith('/api/')) {
     // Stale-while-revalidate for API data
@@ -117,12 +130,36 @@ self.addEventListener('fetch', (event) => {
     // Special handling for health data
     event.respondWith(healthDataStrategy(request));
   } else {
-    // Default: try cache first, then network
-    event.respondWith(cacheFirst(request, STATIC_CACHE_NAME));
+    // Default: ask the site first, and use the saved copy only when offline
+    event.respondWith(networkFirst(request, STATIC_CACHE_NAME));
   }
 });
 
-// Network-first strategy (for real-time data)
+// Pages: the site's current page, or the last saved one when offline
+async function openPage(request) {
+  try {
+    const networkResponse = await fetch(request);
+
+    // Sign-in puts one-time values after the "?", so those addresses aren't saved
+    if (networkResponse.ok && !new URL(request.url).search) {
+      const cache = await caches.open(STATIC_CACHE_NAME);
+      cache.put(request, networkResponse.clone());
+    }
+
+    return networkResponse;
+  } catch (error) {
+    console.log('[ServiceWorker] Page not reachable, trying cache:', error);
+
+    // The start page can show every screen, so it stands in for unsaved pages
+    return (
+      (await caches.match(request)) ||
+      (await caches.match('/')) ||
+      new Response('Offline', { status: 503 })
+    );
+  }
+}
+
+// Network-first strategy (for real-time data and files with a fixed name)
 async function networkFirst(request, cacheName) {
   try {
     const networkResponse = await fetch(request);
@@ -141,19 +178,11 @@ async function networkFirst(request, cacheName) {
       return cachedResponse;
     }
 
-    // Return offline page for navigation requests
-    if (request.mode === 'navigate') {
-      return (
-        caches.match('/offline.html') ||
-        new Response('Offline', { status: 503 })
-      );
-    }
-
     throw error;
   }
 }
 
-// Cache-first strategy (for static assets)
+// Cache-first strategy (for built files)
 async function cacheFirst(request, cacheName) {
   const cachedResponse = await caches.match(request);
 
@@ -486,7 +515,10 @@ async function removePendingHealthData(id) {
   try {
     await deleteFromStore(HEALTH_STORE, id);
   } catch (error) {
-    console.error('[ServiceWorker] Failed to remove pending health data:', error);
+    console.error(
+      '[ServiceWorker] Failed to remove pending health data:',
+      error
+    );
   }
 }
 
