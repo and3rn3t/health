@@ -17,6 +17,9 @@ function GaitAnalysisPage() {
 }
 
 export const Route = createFileRoute('/gait-analysis')({
+  // Keep this page in the app's main file. It is a few lines of text, and a file of
+  // its own could not be fetched when somebody opens the page with no connection.
+  codeSplitGroupings: [],
   component: GaitAnalysisPage,
   context: () => ({ label: 'Gait Analysis' }),
 });

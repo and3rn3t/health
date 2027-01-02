@@ -8,6 +8,12 @@ const LABEL_BY_TAB = {
   settings: 'Settings',
 } as const;
 
+/** Pages that are in the app's main file, so they never show a loading skeleton. */
+const PAGES_WITHOUT_SKELETON: ReadonlySet<keyof typeof LABEL_BY_TAB> = new Set([
+  'gait-analysis',
+  'lidar-posture',
+]);
+
 /** Reusable page object for the main VitalSense app shell. */
 export class AppPage {
   readonly page: Page;
@@ -84,11 +90,7 @@ export class AppPage {
    */
   async navigateTo(
     tab:
-      | 'dashboard'
-      | 'gait-analysis'
-      | 'lidar-posture'
-      | 'fall-risk'
-      | 'settings'
+      'dashboard' | 'gait-analysis' | 'lidar-posture' | 'fall-risk' | 'settings'
   ): Promise<void> {
     const pathByTab: Record<typeof tab, string> = {
       dashboard: '/',
@@ -99,6 +101,12 @@ export class AppPage {
     };
     await this.page.goto(pathByTab[tab], { waitUntil: 'domcontentloaded' });
     await expect(this.mainContent).toBeVisible();
+    if (PAGES_WITHOUT_SKELETON.has(tab)) {
+      await expect(
+        this.mainContent.getByRole('heading', { level: 1 })
+      ).toBeVisible();
+      return;
+    }
     // Wait for Suspense boundaries to resolve — each route lazy-loads its
     // component, showing <DashboardSkeleton aria-label="Loading content"> until
     // the chunk arrives. Chromium fires domcontentloaded before React renders,
@@ -115,11 +123,7 @@ export class AppPage {
    */
   async clickSidebarItem(
     tab:
-      | 'dashboard'
-      | 'gait-analysis'
-      | 'lidar-posture'
-      | 'fall-risk'
-      | 'settings'
+      'dashboard' | 'gait-analysis' | 'lidar-posture' | 'fall-risk' | 'settings'
   ): Promise<void> {
     // Mobile has no persistent sidebar — use the bottom tab bar instead
     if (await this.mobileTabBar.isVisible()) {
