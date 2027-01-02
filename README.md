@@ -116,3 +116,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, code style, and PR checklist.
 ## License
 
 [MIT](LICENSE)
+
+<!-- A try of the CI result check. Not to be merged. -->
