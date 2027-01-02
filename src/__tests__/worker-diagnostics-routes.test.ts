@@ -266,6 +266,40 @@ describe('worker: diagnostics routes', () => {
     expect(json.keys).toContain('audit/events/2024-01-02-abc');
   });
 
+  it('GET /api/_audit?withBodies=1 shows what each event says', async () => {
+    const line = JSON.stringify({ type: 'test_event' });
+    const res = await app.fetch(
+      new Request('https://x.test/api/_audit?withBodies=1'),
+      makeEnv({
+        AUDIT_LOGS: {
+          put: vi.fn(),
+          get: async () => new Response(`${line}\n`),
+          list: async () => ({ objects: [{ key: 'audit/events/1' }] }),
+        },
+      })
+    );
+    expect(await res.json()).toEqual({
+      ok: true,
+      count: 1,
+      events: [{ key: 'audit/events/1', line }],
+    });
+  });
+
+  it.each([
+    ['ok', { put: vi.fn() }],
+    ['unavailable', undefined],
+  ])('reports the audit log storage as %s', async (storage, AUDIT_LOGS) => {
+    const res = await app.fetch(
+      new Request('https://x.test/api/observability/health', {
+        headers: {
+          Authorization: `Bearer x.${btoa(JSON.stringify({ sub: 'u' }))}.x`,
+        },
+      }),
+      makeEnv({ AUDIT_LOGS })
+    );
+    expect(await res.json()).toMatchObject({ subsystems: { storage } });
+  });
+
   // -----------------------------------------------------------------------
   // /api/_purge
   // -----------------------------------------------------------------------
