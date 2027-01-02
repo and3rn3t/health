@@ -20,6 +20,9 @@ function LidarPosturePage() {
 }
 
 export const Route = createFileRoute('/lidar-posture')({
+  // Keep this page in the app's main file. It is a few lines of text, and a file of
+  // its own could not be fetched when somebody opens the page with no connection.
+  codeSplitGroupings: [],
   component: LidarPosturePage,
   context: () => ({ label: 'LiDAR & Posture' }),
 });
