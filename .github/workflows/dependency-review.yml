@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   dependency-review:
-    uses: and3rn3t/.github/.github/workflows/reusable-dependency-review.yml@a38ae55f5d6e9b2e5a1203c00f5aa82ec8776415 # v1
+    uses: and3rn3t/.github/.github/workflows/reusable-dependency-review.yml@2ed9a717cdedfdd09cbe1320c0deee33916d1998 # v1
