@@ -26,7 +26,7 @@ describe('Worker E2E (Miniflare)', () => {
       },
       kvNamespaces: ['HEALTH_KV'],
       d1Databases: ['HEALTH_DB'],
-      r2Buckets: ['HEALTH_STORAGE'],
+      r2Buckets: ['AUDIT_LOGS'],
       // No ASSETS binding: worker will serve routes directly in tests
       durableObjects: {
         RATE_LIMITER: 'RateLimiter',

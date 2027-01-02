@@ -129,7 +129,7 @@ route.get('/api/_diagnostics', (c) => {
     },
     datasets,
     hasKV: Boolean(c.env.HEALTH_KV),
-    hasR2: Boolean(c.env.HEALTH_STORAGE),
+    hasR2: Boolean(c.env.AUDIT_LOGS),
     hasRateLimiter: Boolean(c.env.RATE_LIMITER),
     now: new Date().toISOString(),
     endpoints: [
@@ -183,7 +183,7 @@ route.get('/api/_ratelimit', async (c) => {
 // Dev-only: simple audit viewer (lists recent events from R2)
 route.get('/api/_audit', async (c) => {
   if (!isDevelopment(c.env)) return c.json({ error: 'not_available' }, 404);
-  if (!c.env.HEALTH_STORAGE) return c.json({ error: 'no_storage' }, 500);
+  if (!c.env.AUDIT_LOGS) return c.json({ error: 'no_storage' }, 500);
   const url = new URL(c.req.url);
   const limit = Math.max(
     1,
@@ -191,7 +191,7 @@ route.get('/api/_audit', async (c) => {
   );
   const withBodies = url.searchParams.get('withBodies') === '1';
   try {
-    const listing = await c.env.HEALTH_STORAGE.list({
+    const listing = await c.env.AUDIT_LOGS.list({
       prefix: 'audit/events/',
       limit: 1000,
     });
@@ -209,7 +209,7 @@ route.get('/api/_audit', async (c) => {
 
     const events: Array<{ key: string; line?: string }> = [];
     for (const obj of objects) {
-      const got = await c.env.HEALTH_STORAGE.get(obj.key);
+      const got = await c.env.AUDIT_LOGS.get(obj.key);
       if (got?.body) {
         const text = await new Response(got.body).text();
         const line = text.split('\n')[0];

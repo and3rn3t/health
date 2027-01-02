@@ -310,7 +310,7 @@ function BindingsSection({
       <Row label="KV (HEALTH_KV)">
         <StatusDot ok={worker.hasKV} />
       </Row>
-      <Row label="R2 (HEALTH_STORAGE)">
+      <Row label="R2 (AUDIT_LOGS)">
         <StatusDot ok={worker.hasR2} />
       </Row>
       <Row label="Rate Limiter DO">

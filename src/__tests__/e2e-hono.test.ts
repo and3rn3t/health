@@ -15,7 +15,7 @@ function makeEnv(overrides: Partial<Record<string, unknown>> = {}) {
     API_ISS: 'issuer',
     API_AUD: 'audience',
     HEALTH_DB: db,
-    HEALTH_STORAGE: {
+    AUDIT_LOGS: {
       async put(key: string, data: string) {
         r2Puts.push({ key, data });
       },

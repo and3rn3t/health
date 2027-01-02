@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { createTestDatabase } from '@/test/sqlite-database';
 import app from '@/worker';
 import { buildWorkerEnv, buildHealthMetric, buildHealthMetricBatch } from '@/test/factories';
 
@@ -54,6 +55,53 @@ describe('health-data-batch routes', () => {
       });
       const res = await app.fetch(req, env);
       expect(res.status).toBe(429);
+    });
+  });
+
+  describe('the audit log', () => {
+    const post = async (path: string, body: unknown) => {
+      const lines: string[] = [];
+      const res = await app.fetch(
+        new Request(`https://x.test${path}`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            Authorization: `Bearer x.${btoa(JSON.stringify({ sub: 'u' }))}.x`,
+          },
+          body: JSON.stringify(body),
+        }),
+        makeEnv({
+          HEALTH_DB: createTestDatabase(),
+          AUDIT_LOGS: {
+            put: async (_key: string, line: string) => lines.push(line),
+          },
+        })
+      );
+      expect(res.status).toBe(201);
+      return lines.map(
+        (line) => JSON.parse(line) as { meta: Record<string, unknown> }
+      );
+    };
+
+    it('gets one line per processed reading, without its health values', async () => {
+      const lines = await post(
+        '/api/health-data/process',
+        buildHealthMetric({ type: 'heart_rate', source: 'watch' })
+      );
+      expect(lines).toHaveLength(1);
+      expect(Object.keys(lines[0]!.meta).sort()).toEqual([
+        'correlationId',
+        'type',
+      ]);
+    });
+
+    it('gets one line per batch, whatever its size', async () => {
+      const lines = await post('/api/health-data/batch', {
+        ...buildHealthMetricBatch(5, { source: 'watch' }),
+        uploadedAt: new Date().toISOString(),
+      });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.meta).toMatchObject({ totalMetrics: 5 });
     });
   });
 

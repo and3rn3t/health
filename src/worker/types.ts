@@ -46,7 +46,8 @@ export type Env = {
     }>;
     delete?: (key: string) => Promise<void>;
   };
-  HEALTH_STORAGE?: {
+  // One small file per event, see writeAudit. Never health values.
+  AUDIT_LOGS?: {
     put: (
       key: string,
       data: string | ReadableStream | ArrayBuffer,

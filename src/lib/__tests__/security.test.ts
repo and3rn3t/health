@@ -237,9 +237,9 @@ describe('decodeJwtPayload', () => {
 // ---------------------------------------------------------------------------
 
 describe('writeAudit', () => {
-  it('writes audit event to R2 when HEALTH_STORAGE is bound', async () => {
+  it('writes audit event to R2 when AUDIT_LOGS is bound', async () => {
     const putFn = vi.fn().mockResolvedValue(undefined);
-    const env = { HEALTH_STORAGE: { put: putFn } };
+    const env = { AUDIT_LOGS: { put: putFn } };
 
     await writeAudit(env, {
       type: 'login',
@@ -258,14 +258,14 @@ describe('writeAudit', () => {
     expect(opts.httpMetadata.contentType).toBe('application/json');
   });
 
-  it('no-ops when HEALTH_STORAGE is undefined', async () => {
+  it('no-ops when AUDIT_LOGS is undefined', async () => {
     // Should not throw
     await writeAudit({}, { type: 'test' });
   });
 
   it('defaults actor and resource when omitted', async () => {
     const putFn = vi.fn().mockResolvedValue(undefined);
-    await writeAudit({ HEALTH_STORAGE: { put: putFn } }, { type: 'anon' });
+    await writeAudit({ AUDIT_LOGS: { put: putFn } }, { type: 'anon' });
 
     const body = JSON.parse((putFn.mock.calls[0]![1] as string).trim());
     expect(body.actor).toBe('anonymous');
@@ -275,7 +275,7 @@ describe('writeAudit', () => {
   it('swallows R2 write errors', async () => {
     const putFn = vi.fn().mockRejectedValue(new Error('R2 down'));
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await writeAudit({ HEALTH_STORAGE: { put: putFn } }, { type: 'fail' });
+    await writeAudit({ AUDIT_LOGS: { put: putFn } }, { type: 'fail' });
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });

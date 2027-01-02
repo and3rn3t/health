@@ -239,7 +239,8 @@ export function decodeJwtPayload(
   }
 }
 
-// Minimal audit writer: writes JSON line to R2 if bound; otherwise no-op
+// Writes one JSON line to the audit log bucket. Does nothing where no bucket is bound, as in the
+// preview, so a test checks that the live site has one. Never pass health values in `meta`.
 type StoragePutOpts = { httpMetadata?: { contentType?: string } } | undefined;
 type StorageBinding =
   | {
@@ -252,7 +253,7 @@ type StorageBinding =
   | undefined;
 
 export async function writeAudit(
-  env: { HEALTH_STORAGE?: StorageBinding },
+  env: { AUDIT_LOGS?: StorageBinding },
   event: {
     type: string;
     at?: string;
@@ -271,11 +272,11 @@ export async function writeAudit(
         resource: event.resource ?? '-',
         meta: event.meta ?? {},
       }) + '\n';
-    if (env.HEALTH_STORAGE) {
+    if (env.AUDIT_LOGS) {
       // Append-like behavior: R2 doesn't support append, so we can write separate objects per event in production.
       // For demo, we store one object per event.
       const eventKey = `audit/events/${at}_${Array.from(crypto.getRandomValues(new Uint8Array(11)), b => b.toString(36)).join('').slice(0, 7)}.json`;
-      await env.HEALTH_STORAGE.put(eventKey, line, {
+      await env.AUDIT_LOGS.put(eventKey, line, {
         httpMetadata: { contentType: 'application/json' },
       });
     }

@@ -160,7 +160,7 @@ describe('worker: diagnostics routes', () => {
       new Request('https://x.test/api/_diagnostics'),
       makeEnv({
         HEALTH_KV: { put: vi.fn() },
-        HEALTH_STORAGE: { put: vi.fn(), get: vi.fn(), list: vi.fn() },
+        AUDIT_LOGS: { put: vi.fn(), get: vi.fn(), list: vi.fn() },
         RATE_LIMITER: { idFromName: vi.fn(), get: vi.fn() },
         HEALTH_ANALYTICS: { writeDataPoint: vi.fn() },
       })
@@ -233,7 +233,7 @@ describe('worker: diagnostics routes', () => {
   it('GET /api/_audit returns error when no storage binding', async () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_audit'),
-      makeEnv({ HEALTH_STORAGE: undefined })
+      makeEnv({ AUDIT_LOGS: undefined })
     );
     expect(res.status).toBe(500);
     const json = (await res.json()) as { error: string };
@@ -248,7 +248,7 @@ describe('worker: diagnostics routes', () => {
     const res = await app.fetch(
       new Request('https://x.test/api/_audit'),
       makeEnv({
-        HEALTH_STORAGE: {
+        AUDIT_LOGS: {
           put: vi.fn(),
           get: vi.fn(),
           list: async () => ({ objects: mockObjects }),
@@ -264,6 +264,40 @@ describe('worker: diagnostics routes', () => {
     expect(json.ok).toBe(true);
     expect(json.count).toBe(2);
     expect(json.keys).toContain('audit/events/2024-01-02-abc');
+  });
+
+  it('GET /api/_audit?withBodies=1 shows what each event says', async () => {
+    const line = JSON.stringify({ type: 'test_event' });
+    const res = await app.fetch(
+      new Request('https://x.test/api/_audit?withBodies=1'),
+      makeEnv({
+        AUDIT_LOGS: {
+          put: vi.fn(),
+          get: async () => new Response(`${line}\n`),
+          list: async () => ({ objects: [{ key: 'audit/events/1' }] }),
+        },
+      })
+    );
+    expect(await res.json()).toEqual({
+      ok: true,
+      count: 1,
+      events: [{ key: 'audit/events/1', line }],
+    });
+  });
+
+  it.each([
+    ['ok', { put: vi.fn() }],
+    ['unavailable', undefined],
+  ])('reports the audit log storage as %s', async (storage, AUDIT_LOGS) => {
+    const res = await app.fetch(
+      new Request('https://x.test/api/observability/health', {
+        headers: {
+          Authorization: `Bearer x.${btoa(JSON.stringify({ sub: 'u' }))}.x`,
+        },
+      }),
+      makeEnv({ AUDIT_LOGS })
+    );
+    expect(await res.json()).toMatchObject({ subsystems: { storage } });
   });
 
   // -----------------------------------------------------------------------

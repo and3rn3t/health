@@ -182,7 +182,7 @@ export default defineConfig(({ mode }) => {
             SESSION_KV: bindings.kv({ id: '92783e42b1f54805be49a882bc0ef525' }),
             CACHE_KV: bindings.kv({ id: '327f94aec89b473db9a4d90baa9a2923' }),
             HEALTH_FILES: bindings.r2({ name: 'vitalsense-health-files' }),
-            // Audit log storage with Object Lock
+            // Audit log: writeAudit in src/lib/security.ts
             AUDIT_LOGS: bindings.r2({ name: 'vitalsense-audit-logs' }),
           },
         },

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTtlSecondsForType } from '../lib/retention';
 import { writeAudit } from '../lib/security';
@@ -24,7 +25,7 @@ describe('audit writer', () => {
   it('writes newline-delimited JSON to R2 when binding present', async () => {
     const puts: Array<{ key: string; data: string }> = [];
     const env = {
-      HEALTH_STORAGE: {
+      AUDIT_LOGS: {
         put: async (
           key: string,
           data: string | ReadableStream<unknown> | ArrayBuffer
@@ -34,7 +35,7 @@ describe('audit writer', () => {
         },
       },
     } as {
-      HEALTH_STORAGE: {
+      AUDIT_LOGS: {
         put: (
           key: string,
           data: string | ReadableStream<unknown> | ArrayBuffer
@@ -56,5 +57,24 @@ describe('audit writer', () => {
     expect(parsed.type).toBe('test_event');
     expect(parsed.actor).toBe('tester');
     expect(parsed.resource).toBe('unit');
+  });
+});
+
+describe('audit log storage on the live site', () => {
+  it('is connected under the name that the code uses', async () => {
+    const config = readFileSync('cloudflare/cloudflare.config.ts', 'utf8');
+    const written: string[] = [];
+    const env = Object.fromEntries(
+      [...config.matchAll(/(\w+): bindings\.r2\(\{ name: '([^']+)' \}\)/g)].map(
+        ([, binding, bucket]) => [
+          binding!,
+          { put: async () => written.push(bucket!) },
+        ]
+      )
+    );
+
+    await writeAudit(env, { type: 'test_event' });
+
+    expect(written).toEqual(['vitalsense-audit-logs']);
   });
 });
